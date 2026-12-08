@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
+import { StaticDemoBootstrap } from '@/components/StaticDemoBootstrap';
 import './globals.css';
 
 const inter = localFont({
@@ -69,6 +70,7 @@ export default function RootLayout({
         className="min-h-screen bg-slate-950 font-sans text-slate-200 selection:bg-[#FFB800] selection:text-[#1C1F26]"
         suppressHydrationWarning
       >
+        <StaticDemoBootstrap />
         {children}
       </body>
     </html>

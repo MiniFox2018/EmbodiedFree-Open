@@ -2,6 +2,19 @@
 
 > **Embodied AI & Robotics High-Signal Frontier Intelligence Portal, Curated X Stream & 281-Lecture Curriculum**
 
+### 🚀 在线直接预览（Live Interactive Demo）
+
+无需本地安装，点击下方链接即可在浏览器中直接体验完整交互页面（内置最新具身前沿快照、139 位机器人学者推特归档与全部 281 讲课程讲义）：
+
+- **🌐 主入口（01 具身前沿总控台）**：https://minifox2018.github.io/EmbodiedFree-Open/
+- **🛰️ 35 路学术与产业信源矩阵**：https://minifox2018.github.io/EmbodiedFree-Open/?mode=feed&channel=sources
+- **𝕏 02 具身与机器人推特信息流（139 账号）**：https://minifox2018.github.io/EmbodiedFree-Open/?mode=twitter
+- **📚 03 具身智能学习手册（42 讲主干 + 281 讲全库）**：https://minifox2018.github.io/EmbodiedFree-Open/?mode=learning
+
+> *说明：GitHub Pages 在线展示版为全功能只读交互快照（打卡进度与已读状态保存在当前浏览器本地）；如需一键开启实时自动采集与定时同步，按文末「快速开始」在本地 `npm run dev` 即可。*
+
+---
+
 **EmbodiedFree-Open** 是一套面向具身智能（Embodied AI）与机器人研究/工程实践的本地优先（Local-First）全栈研究工作台，基于 **Next.js 15 + React 19 + TypeScript + Tailwind CSS** 构建。系统聚焦三大核心研究闭环：**01 具身前沿情报雷达**、**02 机器人学术与一线 X 信息流**、**03 具身智能 281 讲体系化学习手册**，内置领域严格过滤引擎（`isEmbodiedMatch`）、零依赖本地原子持久化与浏览器端 Pyodide 交互实验能力。
 
 ---
