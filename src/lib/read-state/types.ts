@@ -34,7 +34,7 @@ export interface ReadStateSyncDelta {
 
 export const DEFAULT_READING_PREFERENCES: ReadingPreferences = {
   onlyUnread: false,
-  autoPlayVideo: true,
+  autoPlayVideo: false,
   dimReadItems: true,
   markReadOnScroll: false,
   markReadOnHover: false,

@@ -27,6 +27,7 @@ import {
   matchesSourceAcademicLens,
 } from '@/lib/academic-taxonomy';
 import { fetchAdminJson } from '@/lib/admin-client';
+import { IS_STATIC_DEMO } from '@/lib/static-demo-mode';
 import {
   MATRIX_LAYER_OPTIONS,
   PLATFORM_META,
@@ -336,13 +337,17 @@ export function DigestSourcesPanel({
                 </h1>
                 <span
                   className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${
-                    supabaseConfigured
+                    IS_STATIC_DEMO || supabaseConfigured
                       ? 'border-[#007F83] bg-[#007F83]/15 text-[#007F83]'
                       : 'border-slate-700 bg-slate-950 text-slate-300'
                   }`}
                 >
                   <Database className="h-3 w-3" />
-                  {supabaseConfigured ? 'Supabase Sync Ready' : 'Local Mode (data/)'}
+                  {IS_STATIC_DEMO
+                    ? '在线交互展示快照'
+                    : supabaseConfigured
+                    ? 'Supabase Sync Ready'
+                    : 'Local Mode (data/)'}
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-slate-300">
@@ -351,41 +356,43 @@ export function DigestSourcesPanel({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setRssModalOpen(true)}
-              className="te-keycap inline-flex items-center gap-1 rounded-full border-2 border-[#1C1F26] bg-[#FFB800] px-3 py-1.5 text-xs font-extrabold text-[#1C1F26] transition hover:bg-[#FF5A26] hover:text-white"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              添加 RSS 订阅
-            </button>
-
-            {supabaseConfigured && (
+          {!IS_STATIC_DEMO && (
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                disabled={actionBusy === 'sync:supabase'}
-                onClick={() => void handleSyncSupabase()}
-                className="inline-flex items-center gap-1 rounded-full border-2 border-[#007F83] bg-[#007F83]/15 px-3 py-1.5 text-xs font-extrabold text-[#007F83] transition hover:bg-[#007F83] hover:text-white disabled:opacity-50"
+                onClick={() => setRssModalOpen(true)}
+                className="te-keycap inline-flex items-center gap-1 rounded-full border-2 border-[#1C1F26] bg-[#FFB800] px-3 py-1.5 text-xs font-extrabold text-[#1C1F26] transition hover:bg-[#FF5A26] hover:text-white"
               >
-                {actionBusy === 'sync:supabase' ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Database className="h-3.5 w-3.5" />
-                )}
-                同步至 Supabase
+                <Plus className="h-3.5 w-3.5" />
+                添加 RSS 订阅
               </button>
-            )}
 
-            <button
-              type="button"
-              onClick={() => void loadUnifiedSources()}
-              title="刷新信源状态"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-slate-800 bg-slate-950 text-slate-200 hover:border-[#007F83]"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            </button>
-          </div>
+              {supabaseConfigured && (
+                <button
+                  type="button"
+                  disabled={actionBusy === 'sync:supabase'}
+                  onClick={() => void handleSyncSupabase()}
+                  className="inline-flex items-center gap-1 rounded-full border-2 border-[#007F83] bg-[#007F83]/15 px-3 py-1.5 text-xs font-extrabold text-[#007F83] transition hover:bg-[#007F83] hover:text-white disabled:opacity-50"
+                >
+                  {actionBusy === 'sync:supabase' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Database className="h-3.5 w-3.5" />
+                  )}
+                  同步至 Supabase
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => void loadUnifiedSources()}
+                title="刷新信源状态"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-slate-800 bg-slate-950 text-slate-200 hover:border-[#007F83]"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Channel Filter Tabs */}
@@ -495,25 +502,27 @@ export function DigestSourcesPanel({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={actionBusy === `collect:${selectedDigestMeta.id}`}
-                onClick={() =>
-                  void runChannelAction(
-                    selectedDigestMeta.id,
-                    { action: 'collect' },
-                    `collect:${selectedDigestMeta.id}`
-                  ).catch(() => {})
-                }
-                className="te-keycap inline-flex items-center gap-1 rounded-full border-2 border-[#1C1F26] bg-[#007F83] px-3 py-1 text-xs font-extrabold text-white hover:bg-[#FF5A26] disabled:opacity-50"
-              >
-                {actionBusy === `collect:${selectedDigestMeta.id}` ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Play className="h-3.5 w-3.5" />
-                )}
-                {selectedDigestMeta.actionLabel}
-              </button>
+              {!IS_STATIC_DEMO && (
+                <button
+                  type="button"
+                  disabled={actionBusy === `collect:${selectedDigestMeta.id}`}
+                  onClick={() =>
+                    void runChannelAction(
+                      selectedDigestMeta.id,
+                      { action: 'collect' },
+                      `collect:${selectedDigestMeta.id}`
+                    ).catch(() => {})
+                  }
+                  className="te-keycap inline-flex items-center gap-1 rounded-full border-2 border-[#1C1F26] bg-[#007F83] px-3 py-1 text-xs font-extrabold text-white hover:bg-[#FF5A26] disabled:opacity-50"
+                >
+                  {actionBusy === `collect:${selectedDigestMeta.id}` ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Play className="h-3.5 w-3.5" />
+                  )}
+                  {selectedDigestMeta.actionLabel}
+                </button>
+              )}
 
               {onOpenDigestChannel && (
                 <button
@@ -729,7 +738,7 @@ export function DigestSourcesPanel({
                         {src.healthLabel || '已接入'}
                       </span>
 
-                      {chMeta.supportsToggle && src.sourceKey && (
+                      {!IS_STATIC_DEMO && chMeta.supportsToggle && src.sourceKey && (
                         <button
                           type="button"
                           disabled={isToggling}
@@ -755,7 +764,7 @@ export function DigestSourcesPanel({
                         </button>
                       )}
 
-                      {src.removable && src.sourceKey && (
+                      {!IS_STATIC_DEMO && src.removable && src.sourceKey && (
                         <button
                           type="button"
                           title="移除自定义订阅"

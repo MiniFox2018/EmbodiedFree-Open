@@ -2,14 +2,17 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArrowUpRight,
   AtSign,
   GitBranch,
+  Github,
   Moon,
   Plus,
   Radio,
   Search,
   Sun,
 } from 'lucide-react';
+import { IS_STATIC_DEMO, PUBLIC_GITHUB_REPO_URL } from '@/lib/static-demo-mode';
 import { NavMode } from '@/lib/types';
 import { GoogieOrbitAtom } from '../ui/GoogieEmblems';
 
@@ -174,15 +177,30 @@ export function TopNavBar({
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={onOpenSubmit}
-            aria-label="投递信源"
-            className="te-keycap inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-[#1C1F26] bg-[#FF5A26] px-2.5 py-1 font-mono text-[11px] font-extrabold text-white transition hover:bg-[#FFB800] hover:text-[#1C1F26] 2xl:px-3.5 2xl:py-1.5 2xl:text-xs"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">投递信源</span>
-          </button>
+          {IS_STATIC_DEMO ? (
+            <a
+              href={PUBLIC_GITHUB_REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="查看 GitHub 开源仓库"
+              title="查看 EmbodiedFree-Open GitHub 源码仓库"
+              className="te-keycap inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-[#1C1F26] bg-[#FFB800] px-2.5 py-1 font-mono text-[11px] font-extrabold text-[#1C1F26] transition hover:bg-[#FF5A26] hover:text-white 2xl:px-3.5 2xl:py-1.5 2xl:text-xs"
+            >
+              <Github className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">GitHub 源码</span>
+              <ArrowUpRight className="h-3 w-3" />
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenSubmit}
+              aria-label="投递信源"
+              className="te-keycap inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-[#1C1F26] bg-[#FF5A26] px-2.5 py-1 font-mono text-[11px] font-extrabold text-white transition hover:bg-[#FFB800] hover:text-[#1C1F26] 2xl:px-3.5 2xl:py-1.5 2xl:text-xs"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">投递信源</span>
+            </button>
+          )}
         </div>
       </div>
     </header>

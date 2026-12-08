@@ -24,7 +24,10 @@ const NON_ROBOTICS_TITLE_ROLE_NOISE_RE =
   /游戏美术|数据标注|3D\s*标注|外包标注|平面设计|视频剪辑|电商美工|运营合伙人|销售经理|客服专员/i;
 
 const ENTERPRISE_IT_OR_SPAM_NOISE_RE =
-  /\b(?:p2p\s+lending|lending\s+software|patch\s+management|it\s+teams|tiktok\s+profile|social\s+platforms|bot\s+detection|distribution\s+center\s+building|metal\s+3d\s+printers?|additive\s+manufacturing|precision\s+agriculture|crop\s+intelligence|head[- ]mounted\s+devices?|text[- ]to[- ]cad|crm\s+software|erp\s+software|seo\s+agency|crypto\s+exchange)\b/i;
+  /\b(?:p2p\s+lending|lending\s+software|patch\s+management|it\s+teams|tiktok\s+profile|social\s+platforms|bot\s+detection|distribution\s+center\s+building|metal\s+3d\s+printers?|additive\s+manufacturing|precision\s+agriculture|crop\s+intelligence|head[- ]mounted\s+devices?|text[- ]to[- ]cad|crm\s+software|erp\s+software|seo\s+agency|crypto\s+exchange|automated\s+billing|network\s+infrastructure|swept\s+disassembly|wall[- ]thickness\s+verification)\b/i;
+
+const COURSE_PROMO_AD_RE =
+  /(?:好课推荐|新课来袭|课程推荐|限量抢购|限时优惠|免费领课|训练营.*(?:上线|报名|抢购))/i;
 
 const PURE_ROAD_DRIVING_NOISE_RE =
   /\b(?:autonomous\s+(?:driving|vehicles?|mobility|railcars?|trucks?|freight|racing)|self[- ]driving|end[- ]to[- ]end\s+(?:autonomous\s+)?driving|e2e[- ]ad|critical\s+driving|extrem\w*drive|highway\s+driving|off[- ]road\s+autonomous\s+driving|lane[- ](?:keeping|change|detection)|traffic\s+(?:sign|light|flow\s+prediction)|car[- ]following|freight\s+railcars?|driverless\s+(?:cars?|taxis?|vehicles?|shuttles?|trains?)|4d\s+(?:millimeter[- ]wave\s+)?radar|radar\s+3d\s+perception|radar\s+map\s+enhancement|stylead|autovla|fastrovervla)\b|自动驾驶|无人驾驶|智能驾驶|智驾|车道保持|交通标志识别|无人货运列车/i;
@@ -62,8 +65,8 @@ const EMBODIED_CORE_OVERRIDE_RE =
 export function isEmbodiedMatch(title: string, text = '', sourceContext = ''): boolean {
   const cleanTitle = (title || '').trim();
 
-  // Block generic introductory wash-posts with zero new technical content
-  if (WASH_TUTORIAL_TITLE_RE.test(cleanTitle)) {
+  // Block generic introductory wash-posts or paid course advertisements
+  if (WASH_TUTORIAL_TITLE_RE.test(cleanTitle) || COURSE_PROMO_AD_RE.test(cleanTitle)) {
     return false;
   }
 

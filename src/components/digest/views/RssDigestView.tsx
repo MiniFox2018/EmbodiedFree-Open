@@ -591,12 +591,7 @@ export function RssDigestView({
             }
           }}
           formatPublished={formatRssPublished}
-          onSaveFullText={async (payload) => {
-            if (!onSaveEntryFullText) {
-              throw new Error('当前视图未绑定保存全文接口');
-            }
-            return onSaveEntryFullText(payload);
-          }}
+          onSaveFullText={onSaveEntryFullText}
           onOpenWechatBridge={onOpenWechatBridge}
         />
       )}

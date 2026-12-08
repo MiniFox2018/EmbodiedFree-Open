@@ -7,6 +7,7 @@ import {
   type StaticTwitterStoreBundle,
 } from '@/lib/twitter/client-engine';
 import type { TwitterStreamFilter, TwitterStreamSort } from '@/lib/twitter/types';
+import { createDefaultReadState, sanitizeReadingPreferences, type ReadStateData } from '@/lib/read-state/types';
 
 interface StudySearchSectionRecord {
   node_id: string;
@@ -149,30 +150,128 @@ async function handleStaticApiRequest(
 ): Promise<Response> {
   const method = (init?.method || 'GET').toUpperCase();
 
-  // Read-only local storage fallbacks for study progress & read-state
+  // Browser-local persistence for study progress & read-state in static showcase mode (zero 403 errors)
   if (apiPath === '/api/study/progress') {
-    if (method !== 'GET') return jsonResponse({ ok: false, error: READ_ONLY_MSG }, 403);
+    const COMPLETED_KEY = 'embodiedfree_completed_nodes_v1';
+    const LABS_KEY = 'embodiedfree_verified_labs_v1';
+    const readArr = (key: string): string[] => {
+      try {
+        const raw = window.localStorage.getItem(key);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+      } catch {
+        return [];
+      }
+    };
+    const writeArr = (key: string, list: string[]) => {
+      try {
+        window.localStorage.setItem(key, JSON.stringify(list));
+      } catch {
+        // ignore quota errors
+      }
+    };
+    const completed = new Set(readArr(COMPLETED_KEY));
+    const verifiedLabs = new Set(readArr(LABS_KEY));
+    if (method !== 'GET' && typeof init?.body === 'string') {
+      try {
+        const body = JSON.parse(init.body) as {
+          setCompleted?: string[];
+          addCompleted?: string[];
+          removeCompleted?: string[];
+          setVerifiedLabs?: string[];
+          addVerifiedLabs?: string[];
+          removeVerifiedLabs?: string[];
+        };
+        if (Array.isArray(body.setCompleted)) {
+          completed.clear();
+          body.setCompleted.forEach((id) => completed.add(id));
+        }
+        body.addCompleted?.forEach((id) => completed.add(id));
+        body.removeCompleted?.forEach((id) => completed.delete(id));
+        if (Array.isArray(body.setVerifiedLabs)) {
+          verifiedLabs.clear();
+          body.setVerifiedLabs.forEach((id) => verifiedLabs.add(id));
+        }
+        body.addVerifiedLabs?.forEach((id) => verifiedLabs.add(id));
+        body.removeVerifiedLabs?.forEach((id) => verifiedLabs.delete(id));
+        writeArr(COMPLETED_KEY, [...completed]);
+        writeArr(LABS_KEY, [...verifiedLabs]);
+      } catch {
+        // ignore malformed payload
+      }
+    }
     return jsonResponse({
       ok: true,
       persisted: false,
       initialized: false,
-      state: { version: 1, updatedAt: new Date().toISOString(), completedNodes: [], verifiedLabs: [] },
+      state: {
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        completedNodes: [...completed],
+        verifiedLabs: [...verifiedLabs],
+      },
     });
   }
 
   if (apiPath === '/api/read-state') {
-    if (method !== 'GET') return jsonResponse({ ok: false, error: READ_ONLY_MSG }, 403);
+    const STORAGE_KEY = 'embodiedfree_read_state_v1';
+    const loadLocal = (): ReadStateData => {
+      const base = createDefaultReadState();
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (!raw) return base;
+        const parsed = JSON.parse(raw) as Partial<ReadStateData>;
+        return {
+          version: 1,
+          updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : base.updatedAt,
+          preferences: sanitizeReadingPreferences(parsed.preferences, base.preferences),
+          readItems: parsed.readItems && typeof parsed.readItems === 'object' ? { ...parsed.readItems } : {},
+          twitterWatermarkTs: typeof parsed.twitterWatermarkTs === 'number' ? parsed.twitterWatermarkTs : 0,
+          unreadOverrides:
+            parsed.unreadOverrides && typeof parsed.unreadOverrides === 'object'
+              ? { ...parsed.unreadOverrides }
+              : {},
+        };
+      } catch {
+        return base;
+      }
+    };
+    const state = loadLocal();
+    if (method !== 'GET' && typeof init?.body === 'string') {
+      try {
+        const body = JSON.parse(init.body) as {
+          preferences?: Partial<ReadStateData['preferences']>;
+          markRead?: string[];
+          markUnread?: string[];
+          migrateWatermarkTs?: number;
+        };
+        const now = Date.now();
+        if (body.preferences) {
+          state.preferences = sanitizeReadingPreferences(body.preferences, state.preferences);
+        }
+        for (const k of body.markRead || []) {
+          state.readItems[k] = now;
+          delete state.unreadOverrides[k];
+        }
+        for (const k of body.markUnread || []) {
+          delete state.readItems[k];
+          state.unreadOverrides[k] = now;
+        }
+        if (typeof body.migrateWatermarkTs === 'number' && body.migrateWatermarkTs > state.twitterWatermarkTs) {
+          state.twitterWatermarkTs = body.migrateWatermarkTs;
+        }
+        state.updatedAt = new Date(now).toISOString();
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // ignore storage errors
+      }
+    }
     return jsonResponse({
       ok: true,
       persisted: false,
       initialized: false,
       retentionDays: 90,
-      state: {
-        version: 1,
-        updatedAt: new Date().toISOString(),
-        readKeys: [],
-        preferences: { hideReadDigest: false, hideReadTwitter: false },
-      },
+      state,
     });
   }
 

@@ -47,6 +47,7 @@ import {
   X,
 } from 'lucide-react';
 import { fetchAdminJson } from '@/lib/admin-client';
+import { IS_STATIC_DEMO } from '@/lib/static-demo-mode';
 import {
   TranslationScope,
   useChromeTranslator,
@@ -2353,7 +2354,8 @@ export function TwitterStreamView({
                       : '中文译文：原文'}
                 </button>
 
-                {!isBatchSyncRunning &&
+                {!IS_STATIC_DEMO &&
+                  !isBatchSyncRunning &&
                   (stats?.retryableAccounts ??
                     (stats?.failedAccounts ?? 0) + (stats?.partialAccounts ?? 0)) > 0 &&
                   (() => {
@@ -2386,7 +2388,7 @@ export function TwitterStreamView({
                     );
                   })()}
 
-                {!isBatchSyncRunning && (stats?.unsyncedAccounts ?? 0) > 0 && (
+                {!IS_STATIC_DEMO && !isBatchSyncRunning && (stats?.unsyncedAccounts ?? 0) > 0 && (
                   <button
                     type="button"
                     onClick={() =>
@@ -2404,38 +2406,39 @@ export function TwitterStreamView({
                   </button>
                 )}
 
-                {isBatchSyncRunning ? (
-                  <button
-                    type="button"
-                    disabled={Boolean(syncState?.cancelRequested)}
-                    onClick={() => void handleStopSync()}
-                    className="te-keycap inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1F26] bg-slate-950 px-3.5 py-1.5 text-xs font-black text-[#FF5A26] transition hover:bg-[#FF5A26] hover:text-white disabled:opacity-60"
-                  >
-                    <Square className="h-3 w-3 fill-current" />
-                    {syncState?.cancelRequested ? '正在停止...' : '停止同步'}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void handleSyncAll({
-                        dateScope: 'recent',
-                        category: selectedCategory !== 'all' ? selectedCategory : undefined,
-                        label:
-                          selectedCategory !== 'all'
-                            ? `「${selectedCategory}」今昨推文同步`
-                            : `今日 (${todayBucket?.weekday || '今天'}) + 补全昨日 (${yesterdayBucket?.shortDate || '昨天'}) 全部账号同步`,
-                      })
-                    }
-                    title={`同步今日 (${todayBucket?.weekday || '今天'}) 最新动态，并完整补全前一天 (${yesterdayBucket?.shortDate || '昨天'}) 时间线`}
-                    className="te-keycap inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1F26] bg-[#FF5A26] px-4 py-1.5 text-xs font-black text-white transition hover:bg-[#FFB800] hover:text-[#1C1F26]"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    {selectedCategory !== 'all'
-                      ? `同步「${selectedCategory}」今昨`
-                      : `同步今日 + 补全昨日`}
-                  </button>
-                )}
+                {!IS_STATIC_DEMO &&
+                  (isBatchSyncRunning ? (
+                    <button
+                      type="button"
+                      disabled={Boolean(syncState?.cancelRequested)}
+                      onClick={() => void handleStopSync()}
+                      className="te-keycap inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1F26] bg-slate-950 px-3.5 py-1.5 text-xs font-black text-[#FF5A26] transition hover:bg-[#FF5A26] hover:text-white disabled:opacity-60"
+                    >
+                      <Square className="h-3 w-3 fill-current" />
+                      {syncState?.cancelRequested ? '正在停止...' : '停止同步'}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleSyncAll({
+                          dateScope: 'recent',
+                          category: selectedCategory !== 'all' ? selectedCategory : undefined,
+                          label:
+                            selectedCategory !== 'all'
+                              ? `「${selectedCategory}」今昨推文同步`
+                              : `今日 (${todayBucket?.weekday || '今天'}) + 补全昨日 (${yesterdayBucket?.shortDate || '昨天'}) 全部账号同步`,
+                        })
+                      }
+                      title={`同步今日 (${todayBucket?.weekday || '今天'}) 最新动态，并完整补全前一天 (${yesterdayBucket?.shortDate || '昨天'}) 时间线`}
+                      className="te-keycap inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1F26] bg-[#FF5A26] px-4 py-1.5 text-xs font-black text-white transition hover:bg-[#FFB800] hover:text-[#1C1F26]"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      {selectedCategory !== 'all'
+                        ? `同步「${selectedCategory}」今昨`
+                        : `同步今日 + 补全昨日`}
+                    </button>
+                  ))}
               </div>
             </div>
 
@@ -2460,7 +2463,7 @@ export function TwitterStreamView({
                     最新动态：{formatBeijingDateTime(stats.newestTweetAt)}
                   </span>
                 )}
-                {stats?.dataDir && (
+                {!IS_STATIC_DEMO && stats?.dataDir && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-300">
                     <button
                       type="button"
@@ -2494,8 +2497,13 @@ export function TwitterStreamView({
                 )}
               </div>
 
-              {/* Automatic continuous sync schedule */}
-              {schedule && (
+              {/* Automatic continuous sync schedule (local mode) OR Showcase hint (static demo) */}
+              {IS_STATIC_DEMO ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#007F83]/40 bg-[#007F83]/10 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#007F83]">
+                  在线展示快照 · 支持生成简报 / 多选导出 / 视频直放
+                </span>
+              ) : (
+                schedule && (
                 <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold text-slate-300">
                   <button
                     type="button"
@@ -2538,6 +2546,7 @@ export function TwitterStreamView({
                     </span>
                   )}
                 </div>
+                )
               )}
             </div>
 
@@ -2906,7 +2915,8 @@ export function TwitterStreamView({
 
           {/* Left Rail: Add Accounts + Watchlist */}
           <aside className={`${mobileRosterOpen ? 'block' : 'hidden'} space-y-4 md:sticky md:top-24 md:block md:max-h-[calc(100vh-7rem)] md:self-start md:overflow-y-auto md:pr-1`}>
-            {/* Add Account Box */}
+            {/* Add Account Box (local mode only) */}
+            {!IS_STATIC_DEMO && (
             <form
               onSubmit={(e) => void handleAddAccounts(e)}
               className="brutalist-shadow rounded-2xl border-2 border-slate-800 bg-slate-900 p-3.5"
@@ -2961,6 +2971,7 @@ export function TwitterStreamView({
                 )}
               </button>
             </form>
+            )}
 
             {/* Watchlist Roster */}
             <div className="brutalist-shadow rounded-2xl border-2 border-slate-800 bg-slate-900 p-3.5">
@@ -2972,15 +2983,17 @@ export function TwitterStreamView({
                     {filteredAccounts.length !== accounts.length ? `/${accounts.length}` : ''})
                   </span>
                 </h2>
-                <button
-                  type="button"
-                  onClick={() => void handleResetDefaults()}
-                  title="补全默认关注清单中缺失的账号"
-                  className="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-slate-400 hover:text-[#007F83]"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  补全名单
-                </button>
+                {!IS_STATIC_DEMO && (
+                  <button
+                    type="button"
+                    onClick={() => void handleResetDefaults()}
+                    title="补全默认关注清单中缺失的账号"
+                    className="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-slate-400 hover:text-[#007F83]"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    补全名单
+                  </button>
+                )}
               </div>
 
               {/* Account Quick Search */}
@@ -3207,7 +3220,8 @@ export function TwitterStreamView({
                           </div>
                         </button>
 
-                        {/* Compact per-account controls */}
+                        {/* Compact per-account controls (local mode only) */}
+                        {!IS_STATIC_DEMO && (
                         <div className="flex shrink-0 flex-col items-end gap-1">
                           <button
                             type="button"
@@ -3243,6 +3257,7 @@ export function TwitterStreamView({
                             </button>
                           </div>
                         </div>
+                        )}
                       </div>
                     </div>
                   );
@@ -3410,20 +3425,22 @@ export function TwitterStreamView({
                             看{activeMonthSummary?.shortLabel || '本月'} ({activeAccountObj.monthTweetCount})
                           </button>
                         )}
-                      <button
-                        type="button"
-                        disabled={Boolean(syncingHandles[activeAccountObj.key])}
-                        onClick={() => void handleSyncSingle(activeAccountObj, 'recent')}
-                        title="同步今日最新动态并补全前一天完整时间线"
-                        className="te-keycap inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1F26] bg-[#007F83] px-3 py-1 text-xs font-extrabold text-white transition hover:bg-[#FFB800] hover:text-[#1C1F26] disabled:opacity-60"
-                      >
-                        <RefreshCw
-                          className={`h-3.5 w-3.5 ${
-                            syncingHandles[activeAccountObj.key] ? 'animate-spin' : ''
-                          }`}
-                        />
-                        同步今昨
-                      </button>
+                      {!IS_STATIC_DEMO && (
+                        <button
+                          type="button"
+                          disabled={Boolean(syncingHandles[activeAccountObj.key])}
+                          onClick={() => void handleSyncSingle(activeAccountObj, 'recent')}
+                          title="同步今日最新动态并补全前一天完整时间线"
+                          className="te-keycap inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1F26] bg-[#007F83] px-3 py-1 text-xs font-extrabold text-white transition hover:bg-[#FFB800] hover:text-[#1C1F26] disabled:opacity-60"
+                        >
+                          <RefreshCw
+                            className={`h-3.5 w-3.5 ${
+                              syncingHandles[activeAccountObj.key] ? 'animate-spin' : ''
+                            }`}
+                          />
+                          同步今昨
+                        </button>
+                      )}
                       <a
                         href={`https://x.com/${activeAccountObj.handle}`}
                         target="_blank"
@@ -3638,38 +3655,53 @@ export function TwitterStreamView({
                           ? `查看 @${activeAccountObj.handle} ${activeMonthSummary?.shortLabel || '本月'}全部 (${activeAccountObj.monthTweetCount})`
                           : `查看 @${activeAccountObj.handle} ${retentionShortLabel}全部 (${activeAccountObj.tweetCount})`}
                       </button>
-                      <button
-                        type="button"
-                        disabled={Boolean(syncingHandles[activeAccountObj.key])}
-                        onClick={() => void handleSyncSingle(activeAccountObj, 'recent')}
-                        className="rounded-full border-2 border-slate-800 bg-slate-950 px-3.5 py-1.5 text-xs font-extrabold text-slate-200 hover:border-[#007F83]"
-                      >
-                        同步今日 + 补全昨日
-                      </button>
+                      {!IS_STATIC_DEMO && (
+                        <button
+                          type="button"
+                          disabled={Boolean(syncingHandles[activeAccountObj.key])}
+                          onClick={() => void handleSyncSingle(activeAccountObj, 'recent')}
+                          className="rounded-full border-2 border-slate-800 bg-slate-950 px-3.5 py-1.5 text-xs font-extrabold text-slate-200 hover:border-[#007F83]"
+                        >
+                          同步今日 + 补全昨日
+                        </button>
+                      )}
                     </>
                   ) : activeAccountObj ? (
                     <>
-                      <button
-                        type="button"
-                        disabled={Boolean(syncingHandles[activeAccountObj.key])}
-                        onClick={() => void handleSyncSingle(activeAccountObj, 'recent')}
-                        className="te-keycap inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1F26] bg-[#FF5A26] px-4 py-1.5 text-xs font-black text-white"
-                      >
-                        <RefreshCw
-                          className={`h-3.5 w-3.5 ${
-                            syncingHandles[activeAccountObj.key] ? 'animate-spin' : ''
-                          }`}
-                        />
-                        同步今日 + 补全昨日
-                      </button>
-                      <button
-                        type="button"
-                        disabled={Boolean(syncingHandles[activeAccountObj.key])}
-                        onClick={() => void handleSyncSingle(activeAccountObj, 'window')}
-                        className="rounded-full border-2 border-slate-800 bg-slate-950 px-3.5 py-1.5 text-xs font-extrabold text-slate-200 hover:border-[#007F83]"
-                      >
-                        回补{retentionShortLabel}推文
-                      </button>
+                      {!IS_STATIC_DEMO && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={Boolean(syncingHandles[activeAccountObj.key])}
+                            onClick={() => void handleSyncSingle(activeAccountObj, 'recent')}
+                            className="te-keycap inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1F26] bg-[#FF5A26] px-4 py-1.5 text-xs font-black text-white"
+                          >
+                            <RefreshCw
+                              className={`h-3.5 w-3.5 ${
+                                syncingHandles[activeAccountObj.key] ? 'animate-spin' : ''
+                              }`}
+                            />
+                            同步今日 + 补全昨日
+                          </button>
+                          <button
+                            type="button"
+                            disabled={Boolean(syncingHandles[activeAccountObj.key])}
+                            onClick={() => void handleSyncSingle(activeAccountObj, 'window')}
+                            className="rounded-full border-2 border-slate-800 bg-slate-950 px-3.5 py-1.5 text-xs font-extrabold text-slate-200 hover:border-[#007F83]"
+                          >
+                            回补{retentionShortLabel}推文
+                          </button>
+                        </>
+                      )}
+                      {IS_STATIC_DEMO && (
+                        <button
+                          type="button"
+                          onClick={() => handleSelectAccount(null)}
+                          className="rounded-full border-2 border-slate-800 bg-slate-950 px-3.5 py-1.5 text-xs font-extrabold text-slate-200 hover:border-[#007F83]"
+                        >
+                          返回全部账号动态
+                        </button>
+                      )}
                     </>
                   ) : searchQuery || streamFilter !== 'all' ? (
                     <button
@@ -3684,22 +3716,24 @@ export function TwitterStreamView({
                     </button>
                   ) : (
                     <>
-                      <button
-                        type="button"
-                        disabled={isBatchSyncRunning}
-                        onClick={() =>
-                          void handleSyncAll({
-                            dateScope: 'recent',
-                            label: `今日 (${todayBucket?.weekday || '今天'}) + 补全昨日 (${yesterdayBucket?.shortDate || '昨天'}) 推文同步`,
-                          })
-                        }
-                        className="te-keycap inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1F26] bg-[#FF5A26] px-4 py-1.5 text-xs font-black text-white"
-                      >
-                        <RefreshCw
-                          className={`h-3.5 w-3.5 ${isBatchSyncRunning ? 'animate-spin' : ''}`}
-                        />
-                        立即同步今日 + 补全昨日
-                      </button>
+                      {!IS_STATIC_DEMO && (
+                        <button
+                          type="button"
+                          disabled={isBatchSyncRunning}
+                          onClick={() =>
+                            void handleSyncAll({
+                              dateScope: 'recent',
+                              label: `今日 (${todayBucket?.weekday || '今天'}) + 补全昨日 (${yesterdayBucket?.shortDate || '昨天'}) 推文同步`,
+                            })
+                          }
+                          className="te-keycap inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1F26] bg-[#FF5A26] px-4 py-1.5 text-xs font-black text-white"
+                        >
+                          <RefreshCw
+                            className={`h-3.5 w-3.5 ${isBatchSyncRunning ? 'animate-spin' : ''}`}
+                          />
+                          立即同步今日 + 补全昨日
+                        </button>
+                      )}
                       {!isWholeMonthSelected && activeMonth && activeMonthScopedTweetCount > 0 ? (
                         <button
                           type="button"

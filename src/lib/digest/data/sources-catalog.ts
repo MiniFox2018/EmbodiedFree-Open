@@ -51,17 +51,8 @@ export const DEFAULT_RSS_SOURCES: RssFeedSourceConfig[] = [
   { id: 62, key: 'rss-62', kind: 'url', location: 'https://github.com/haosulab/ManiSkill/releases.atom', name: 'UCSD ManiSkill3 GPU 并行操作基准 Releases', category: '数据集', enabled: true, limited: false, removable: false, status: 'waiting', last_checked: '', last_error: '', entry_count: 0 },
   // ---- Core Open-Source Stacks, OEMs & University Labs Live Streams (核心工程与本体真机实时流) ----
   { id: 72, key: 'rss-72', kind: 'url', location: 'https://github.com/HCPLab-SYSU/Embodied_AI_Paper_List/commits/main.atom', name: 'Awesome Embodied AI 论文树更新流', category: '综述', enabled: true, limited: false, removable: false, status: 'waiting', last_checked: '', last_error: '', entry_count: 0 },
-  // ---- First-Hand Foundation Model Official Blogs & Releases (通用基座大模型官方一手源) ----
-  // ---- First-Hand Semiconductor, Compute & Embodied Industry Investigative Streams (算力芯片与产业深度一手源) ----
-  // ---- Direct Official RSS / Atom Blogs (官方一手技术博客与研究院 RSS · 16 路) ----
-  { id: 100, key: 'rss-100', kind: 'url', location: 'https://lilianweng.github.io/index.xml', name: 'Lilian Weng (Lil\'Log) 一手研究长文', category: '综述', enabled: true, limited: false, removable: false, status: 'waiting', last_checked: '', last_error: '', entry_count: 0 },
-  // ---- Official Lab Sitemaps, Changelogs & GitHub Releases (一手版本 Changelog 与 Releases · 9 路) ----
-  // ---- Official AI Lab & Model Vendor Accounts (国内外实验室与大模型厂商官方开源账号 · 9 路) ----
-  // ---- BestBlogs AI Retirement Replacements: Traced First-Party Labs, Blogs & Primary Interviews (10 路) ----
-    // ---- UISDC Retirement Replacements: World Models, Video-to-Robot Control & Embodied OEM First-Hand Streams (5 路) ----
-  // ---- Full First-Hand Audit Backfill: Official XML RSS, Dated Sitemaps & Org-Level GitHub Streams (35 路) ----
-  { id: 145, key: 'rss-145', kind: 'url', location: 'https://www.nature.com/subjects/machine-learning.rss', name: 'Nature · Machine Learning 跨学科主题流', category: '顶刊', enabled: true, limited: false, removable: false, status: 'waiting', last_checked: '', last_error: '', entry_count: 0 },
-          {
+  // ---- Direct Official RSS / Atom Blogs & Curated Embodied Streams ----
+  {
     ...PUBLIC_FEED_DEFAULTS, id: 172, key: 'rss-droid', category: '数据集',
     name: 'DROID 数据集官方仓库更新',
     location: 'https://github.com/droid-dataset/droid/commits/main.atom',
@@ -153,8 +144,6 @@ const PUBLIC_WEB_URL_BY_FEED: Record<string, string> = {
   'rss-61': 'https://arxiv.org/list/cs.RO/recent',
   'rss-62': 'https://maniskill.readthedocs.io/',
   'rss-72': 'https://github.com/HCPLab-SYSU/Embodied_AI_Paper_List',
-  'rss-100': 'https://lilianweng.github.io/',
-  'rss-145': 'https://www.nature.com/subjects/machine-learning',
   'rss-droid': 'https://droid-dataset.github.io/',
   'rss-freerobotics': 'https://freerobotics.vercel.app/roadmap',
   'rss-open-x-embodiment': 'https://robotics-transformer-x.github.io/',
@@ -183,8 +172,6 @@ const ACADEMIC_INTRO_BY_KEY: Record<string, string> = {
   'rss-61': '【真机数据集与基准雷达 · arXiv】定向追踪 cs.RO 新发布的真实机器人操作轨迹数据集（Dataset）与仿真评测基准（Benchmark/Suite）。',
   'rss-62': '【GPU 评测基准 · ManiSkill3】UCSD 苏昊团队开源的 30,000+ FPS GPU 并行灵巧操作、视触觉与移动操作基准平台版本更新流。',
   'rss-72': '【综述论文谱系 · Embodied AI Paper List】实时追踪 GitHub 高星具身智能与 VLA 论文分类树最新归档提交记录。',
-  'rss-100': '【殿堂级研究综述长文 · Lilian Weng】Lilian Weng (Lil\'Log) 深度数学推导与强化学习/Agent 体系综述一手博客。',
-  'rss-145': '【Nature 机器学习全学科流】直连 Nature Machine Learning 官方主题 RSS（补充 Nature MI 之外的跨期刊 ML/机器人突破，筛选具身相关内容）。',
 };
 
 function inferPlatform(url: string, channel: DigestChannelId, name: string, category?: string): SourcePlatform {

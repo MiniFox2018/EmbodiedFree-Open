@@ -2,16 +2,23 @@
 
 > **Embodied AI & Robotics High-Signal Frontier Intelligence Portal, Curated X Stream & 281-Lecture Curriculum**
 
+[![Live Showcase](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-007F83?style=for-the-badge&logo=githubpages&logoColor=white)](https://minifox2018.github.io/EmbodiedFree-Open/)
+[![Next.js 15](https://img.shields.io/badge/Next.js-15-1C1F26?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Curated Lectures](https://img.shields.io/badge/Curriculum-281%20Lectures-FF5A26?style=for-the-badge)](https://minifox2018.github.io/EmbodiedFree-Open/?mode=learning)
+
 ### 🚀 在线直接预览（Live Interactive Demo）
 
-无需本地安装，点击下方链接即可在浏览器中直接体验完整交互页面（内置最新具身前沿快照、139 位机器人学者推特归档与全部 281 讲课程讲义）：
+无需本地安装，点击下方链接即可在浏览器中直接体验完整交互页面（内置最新具身前沿快照、139 位机器人学者推特归档与全部 281 讲课程讲义，支持站内机器人视频直放、`⌘K` 全局检索、Markdown 导出与浏览器 Pyodide 实验）：
 
-- **🌐 主入口（01 具身前沿总控台）**：https://minifox2018.github.io/EmbodiedFree-Open/
-- **🛰️ 35 路学术与产业信源矩阵**：https://minifox2018.github.io/EmbodiedFree-Open/?mode=feed&channel=sources
-- **𝕏 02 具身与机器人推特信息流（139 账号）**：https://minifox2018.github.io/EmbodiedFree-Open/?mode=twitter
-- **📚 03 具身智能学习手册（42 讲主干 + 281 讲全库）**：https://minifox2018.github.io/EmbodiedFree-Open/?mode=learning
+| 模块 | 内容概览 | 直达链接 |
+| --- | --- | --- |
+| **`01` 具身前沿总控台** | 4 路严格具身过滤频道（33 路顶刊/顶会/数据集 + 机器人要闻 + GitHub 具身榜 + 开源项目库） | https://minifox2018.github.io/EmbodiedFree-Open/ |
+| **`01` 融合信源矩阵** | 76 席学术顶刊/顶会/实验室与自动采集源统一视图，支持一键按体裁/平台筛选 | https://minifox2018.github.io/EmbodiedFree-Open/?mode=feed&channel=sources |
+| **`02` 推特信息流** | 139 位具身智能学者与核心实验室（972 条按月归档推文、站内视频播放、串推还原与本地简报） | https://minifox2018.github.io/EmbodiedFree-Open/?mode=twitter |
+| **`03` 具身学习手册** | 42 讲具身通关主干（Spine DAG）+ 281 讲全栈讲义、KaTeX 公式与浏览器 Pyodide 实验 | https://minifox2018.github.io/EmbodiedFree-Open/?mode=learning |
 
-> *说明：GitHub Pages 在线展示版为全功能只读交互快照（打卡进度与已读状态保存在当前浏览器本地）；如需一键开启实时自动采集与定时同步，按文末「快速开始」在本地 `npm run dev` 即可。*
+> *说明：GitHub Pages 在线展示版为全功能交互快照（学习打卡、已读状态与阅读偏好自动保存在您的浏览器本地）；如需一键开启实时自动采集、自定义信源与云端翻译，按文末「快速开始」克隆后 `npm run dev` 即可。*
 
 ---
 
@@ -23,13 +30,13 @@
 
 ### `01` 具身前沿情报雷达（Frontier Intelligence Radar）
 专为具身智能、人形/足式运控、灵巧操作、视触觉传感与物理仿真打造的 **4 路垂直情报总控台** + **统一信源矩阵**：
-- **学术与产业订阅（35 路垂直源）**：
+- **学术与产业订阅（33 路垂直源）**：
   - **顶刊实时流**：*Science Robotics*、*IEEE T-RO*、*IJRR*、*IEEE RA-L*、*Nature Machine Intelligence*（具身严滤）、*IEEE Trans. Haptics*、*Soft Robotics*、*Journal of Field Robotics*
   - **顶会与论文流**：RSS、CoRL、ICRA、IROS、Humanoids、CVPR/NeurIPS/ICLR/ICML 具身论文线索、arXiv `cs.RO`、Hugging Face / Papers with Code / alphaXiv（具身严滤）
   - **权威综述与数据集**：*Annual Review of Control, Robotics & Autonomous Systems*、*FnT Robotics*、arXiv 具身综述流、UCSD ManiSkill3、DROID、Open X-Embodiment、多指灵巧手与视触觉专项流
 - **具身新闻快讯（4 路严滤源）**：TechCrunch Robotics、Robohub、Robotics & Automation News、Hacker News 具身精选，采集期与读取期双重执行 `isEmbodiedMatch` 严格领域过滤，彻底剔除泛科技与非具身噪音。
 - **GitHub 具身趋势双榜**：实时追踪 Trendshift + GitHub Trending + GitHub Robotics Search 中飙升的具身智能、VLA、MuJoCo、IsaacLab、LeRobot、人形全身控制等热门开源仓库。
-- **具身开源项目库**：内置 10 大标杆具身基础栈（`mujoco_menagerie`、`genesis-world`、`IsaacLab`、`openpi`、`lerobot`、`ManiSkill`、`OpenBot` 等）Release 与默认分支动态跟踪。
+- **具身开源项目库**：内置 10 大标杆具身基础栈与开源课程库（`mujoco_menagerie`、`genesis-world`、`IsaacLab`、`openpi`、`lerobot`、`ManiSkill`、`OpenBot`、`robotics-coursework` 等）Release 与默认分支动态跟踪。
 - **工程特性**：支持多源每日统一调度、站内阅读器、Chrome/多引擎学术双语对照翻译、Markdown 批量勾选导出与 `Cmd/Ctrl+K` 全局检索。
 
 ### `02` 推特信息流（Curated Embodied AI X Stream）

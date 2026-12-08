@@ -25,6 +25,7 @@ import type {
   StarsReport,
 } from '@/lib/digest/types';
 import { fetchAdminJson } from '@/lib/admin-client';
+import { IS_STATIC_DEMO } from '@/lib/static-demo-mode';
 import { distinctRssEntries } from '@/lib/digest/rss-entries';
 import { TranslationScope, useChromeTranslator } from '@/lib/digest/useChromeTranslator';
 import { ReadingToolbarControls } from '@/components/reading/ReadingControls';
@@ -548,7 +549,7 @@ export function DigestWorkspace({
                 : '译文：原文'}
             </button>
 
-            {channel === 'rss' && (
+            {channel === 'rss' && !IS_STATIC_DEMO && (
               <button
                 type="button"
                 onClick={() => setRssDialogOpen(true)}
@@ -591,11 +592,28 @@ export function DigestWorkspace({
                   )}
                   {copiedMd ? '已复制 MD' : '复制 Markdown'}
                 </button>
-                {exportsVisibleItems ? (
+                {exportsVisibleItems || IS_STATIC_DEMO ? (
                   <button
                     type="button"
                     disabled={changingRange || downloadingPicks}
-                    onClick={() => void handleDownload(visibleKeys)}
+                    onClick={() =>
+                      void (exportsVisibleItems
+                        ? handleDownload(visibleKeys)
+                        : (() => {
+                            if (!state.markdown) return;
+                            const blob = new Blob([state.markdown], {
+                              type: 'text/markdown;charset=utf-8',
+                            });
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `${channel}-digest-${state.day}.md`;
+                            document.body.appendChild(a);
+                            a.click();
+                            a.remove();
+                            URL.revokeObjectURL(url);
+                          })())
+                    }
                     className="inline-flex items-center gap-1 rounded-full border-2 border-slate-800 bg-slate-950 px-3 py-1.5 text-xs font-bold text-slate-200 transition hover:border-[#007F83] disabled:opacity-45"
                   >
                     <Download className="h-3.5 w-3.5" />
@@ -614,28 +632,32 @@ export function DigestWorkspace({
               </>
             )}
 
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={() => void handleCollect()}
-              className="te-keycap inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1F26] bg-[#007F83] px-3.5 py-1.5 text-xs font-extrabold text-white transition hover:bg-[#FF5A26] disabled:opacity-45"
-            >
-              {isBusy ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Play className="h-3.5 w-3.5" />
-              )}
-              {meta.actionLabel}
-            </button>
+            {!IS_STATIC_DEMO && (
+              <>
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => void handleCollect()}
+                  className="te-keycap inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1F26] bg-[#007F83] px-3.5 py-1.5 text-xs font-extrabold text-white transition hover:bg-[#FF5A26] disabled:opacity-45"
+                >
+                  {isBusy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Play className="h-3.5 w-3.5" />
+                  )}
+                  {meta.actionLabel}
+                </button>
 
-            <button
-              type="button"
-              onClick={() => void loadChannel(selectedDay, false)}
-              title="重新读取本页缓存"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-slate-800 bg-slate-950 text-slate-300 hover:border-[#007F83]"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-            </button>
+                <button
+                  type="button"
+                  onClick={() => void loadChannel(selectedDay, false)}
+                  title="重新读取本页缓存"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-slate-800 bg-slate-950 text-slate-300 hover:border-[#007F83]"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                </button>
+              </>
+            )}
           </div>
         </div>
 
@@ -693,13 +715,17 @@ export function DigestWorkspace({
               onTogglePick={togglePick}
               onSyncVisibleKeys={setVisibleKeys}
               reading={readingBridge}
-              onSaveEntryFullText={async ({ day: entryDay, entryId, content, format }) => {
-                setErrorBanner('');
-                await postAction(
-                  { action: 'save_entry_body', entryDay, entryId, content, format },
-                  { includeSelectedDay: true }
-                );
-              }}
+              onSaveEntryFullText={
+                IS_STATIC_DEMO
+                  ? undefined
+                  : async ({ day: entryDay, entryId, content, format }) => {
+                      setErrorBanner('');
+                      await postAction(
+                        { action: 'save_entry_body', entryDay, entryId, content, format },
+                        { includeSelectedDay: true }
+                      );
+                    }
+              }
             />
           )}
           {channel === 'news' && (
@@ -742,14 +768,22 @@ export function DigestWorkspace({
               pickedKeys={pickedKeys}
               onTogglePick={togglePick}
               onSyncVisibleKeys={setVisibleKeys}
-              onAddRepo={async (payload) => {
-                setErrorBanner('');
-                await postAction({ action: 'add_repo', ...payload });
-              }}
-              onRemoveRepo={async (repo) => {
-                setErrorBanner('');
-                await postAction({ action: 'remove_repo', repo });
-              }}
+              onAddRepo={
+                IS_STATIC_DEMO
+                  ? undefined
+                  : async (payload) => {
+                      setErrorBanner('');
+                      await postAction({ action: 'add_repo', ...payload });
+                    }
+              }
+              onRemoveRepo={
+                IS_STATIC_DEMO
+                  ? undefined
+                  : async (repo) => {
+                      setErrorBanner('');
+                      await postAction({ action: 'remove_repo', repo });
+                    }
+              }
             />
           )}
         </div>
@@ -769,34 +803,42 @@ export function DigestWorkspace({
               sourceUnreadCounts={sourceUnreadCounts}
               totalItemCount={totalItemCount}
               countScopeLabel={channel === 'rss' && loadedRssScope === 'recent' ? '近14日' : '本期'}
-              onToggleSource={async (sourceId, enabled) => {
-                setErrorBanner('');
-                try {
-                  await postAction(
-                    { action: 'toggle_source', sourceId, enabled },
-                    { includeSelectedDay: true }
-                  );
-                } catch (err) {
-                  const msg =
-                    err instanceof Error ? err.message : '切换信源状态失败';
-                  setErrorBanner(msg);
-                  throw err;
-                }
-              }}
-              onDeleteSource={async (sourceId) => {
-                setErrorBanner('');
-                try {
-                  await postAction(
-                    { action: 'delete_source', sourceId },
-                    { includeSelectedDay: true }
-                  );
-                } catch (err) {
-                  const msg =
-                    err instanceof Error ? err.message : '删除自定义订阅源失败';
-                  setErrorBanner(msg);
-                  throw err;
-                }
-              }}
+              onToggleSource={
+                IS_STATIC_DEMO
+                  ? undefined
+                  : async (sourceId, enabled) => {
+                      setErrorBanner('');
+                      try {
+                        await postAction(
+                          { action: 'toggle_source', sourceId, enabled },
+                          { includeSelectedDay: true }
+                        );
+                      } catch (err) {
+                        const msg =
+                          err instanceof Error ? err.message : '切换信源状态失败';
+                        setErrorBanner(msg);
+                        throw err;
+                      }
+                    }
+              }
+              onDeleteSource={
+                IS_STATIC_DEMO
+                  ? undefined
+                  : async (sourceId) => {
+                      setErrorBanner('');
+                      try {
+                        await postAction(
+                          { action: 'delete_source', sourceId },
+                          { includeSelectedDay: true }
+                        );
+                      } catch (err) {
+                        const msg =
+                          err instanceof Error ? err.message : '删除自定义订阅源失败';
+                        setErrorBanner(msg);
+                        throw err;
+                      }
+                    }
+              }
             />
           </aside>
         )}

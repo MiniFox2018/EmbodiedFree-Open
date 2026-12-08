@@ -270,7 +270,7 @@ export function ConsoleClient({
   initialCurated,
   initialUnifiedSources,
   initialLearningNodes,
-  initialSourcesCount = 118,
+  initialSourcesCount = 76,
 }: ConsoleClientProps = {}) {
   const searchParams = useSearchParams();
   const [learningNodes, setLearningNodes] = useState<LearningNode[]>(

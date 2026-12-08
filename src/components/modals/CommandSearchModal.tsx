@@ -447,7 +447,7 @@ export function CommandSearchModal({
   if (!open) return null;
 
   const effectiveNodeCount = learningNodes.length || 281;
-  const effectiveSourceCount = sources.length || 118;
+  const effectiveSourceCount = sources.length || 76;
 
   return (
     <dialog

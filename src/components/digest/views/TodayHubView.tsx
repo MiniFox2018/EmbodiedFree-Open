@@ -13,13 +13,16 @@ import {
   Database,
   Download,
   FolderOpen,
+  Github,
   Loader2,
   Play,
   Power,
   RefreshCw,
   Save,
+  Sparkles,
 } from 'lucide-react';
 import { fetchAdminJson } from '@/lib/admin-client';
+import { IS_STATIC_DEMO, PUBLIC_GITHUB_REPO_URL } from '@/lib/static-demo-mode';
 import type { BridgedEmbodiedItem, DigestChannelId, HubTodayPayload } from '@/lib/digest/types';
 import { CHANNELS_META, FRONTIER_CHANNEL_ORDER } from '@/lib/digest/channels-meta';
 import { cleanHighlightSummary } from '../DigestViewPrimitives';
@@ -244,6 +247,27 @@ export function TodayHubView({ onOpenChannel }: TodayHubViewProps) {
     }
   };
 
+  const handleDownloadMarkdown = async (channel: DigestChannelId, day: string) => {
+    try {
+      const res = await fetch(
+        `/api/digest/export/${channel}?day=${encodeURIComponent(day)}&format=json`
+      );
+      const json = (await res.json()) as { filename?: string; markdown?: string };
+      if (!json.markdown) return;
+      const blob = new Blob([json.markdown], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = json.filename || `${channel}-digest-${day}.md`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      // ignore download errors
+    }
+  };
+
   if (loading && !data) {
     return (
       <div className="brutalist-shadow rounded-2xl border-2 border-slate-800 bg-slate-900 p-8 text-center">
@@ -300,13 +324,24 @@ export function TodayHubView({ onOpenChannel }: TodayHubViewProps) {
               </span>
               <span
                 className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${
-                  data.supabaseConfigured
+                  IS_STATIC_DEMO
+                    ? 'border-[#007F83] bg-[#007F83]/15 text-[#007F83]'
+                    : data.supabaseConfigured
                     ? 'border-[#007F83] bg-[#007F83]/15 text-[#007F83]'
                     : 'border-slate-700 bg-slate-950 text-slate-300'
                 }`}
               >
-                <Database className="h-3 w-3" />
-                {data.supabaseConfigured ? 'Local + Supabase 双写就绪' : '本地原子存储模式 (data/)'}
+                {IS_STATIC_DEMO ? (
+                  <>
+                    <Sparkles className="h-3 w-3" />
+                    GitHub Pages 在线交互展示版
+                  </>
+                ) : (
+                  <>
+                    <Database className="h-3 w-3" />
+                    {data.supabaseConfigured ? 'Local + Supabase 双写就绪' : '本地原子存储模式 (data/)'}
+                  </>
+                )}
               </span>
             </div>
             <h2 className="mt-2 text-base font-black text-slate-100">
@@ -316,45 +351,69 @@ export function TodayHubView({ onOpenChannel }: TodayHubViewProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={acting}
-              onClick={handlePowerToggle}
-              className={`te-keycap inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1F26] px-3 py-1.5 text-xs font-extrabold transition ${
-                data.paused
-                  ? 'bg-slate-950 text-[#FF5A26]'
-                  : 'bg-[#E1F3F0] text-[#1C1F26] hover:bg-[#FFB800]'
-              }`}
-            >
-              <Power className="h-3.5 w-3.5" />
-              {data.paused ? '自动定时：已全局暂停 (点此恢复)' : '自动定时：全开巡检中'}
-            </button>
+            {IS_STATIC_DEMO ? (
+              <a
+                href={PUBLIC_GITHUB_REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="te-keycap inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1F26] bg-[#007F83] px-3.5 py-1.5 text-xs font-extrabold text-white transition hover:bg-[#FF5A26]"
+              >
+                <Github className="h-3.5 w-3.5" />
+                克隆仓库开启实时采集
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled={acting}
+                  onClick={handlePowerToggle}
+                  className={`te-keycap inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1F26] px-3 py-1.5 text-xs font-extrabold transition ${
+                    data.paused
+                      ? 'bg-slate-950 text-[#FF5A26]'
+                      : 'bg-[#E1F3F0] text-[#1C1F26] hover:bg-[#FFB800]'
+                  }`}
+                >
+                  <Power className="h-3.5 w-3.5" />
+                  {data.paused ? '自动定时：已全局暂停 (点此恢复)' : '自动定时：全开巡检中'}
+                </button>
 
-            <button
-              type="button"
-              disabled={acting}
-              onClick={handleRunAll}
-              className="te-keycap inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1F26] bg-[#007F83] px-3.5 py-1.5 text-xs font-extrabold text-white transition hover:bg-[#FF5A26]"
-            >
-              {anyBusy ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Play className="h-3.5 w-3.5" />
-              )}
-              一键全部采集
-            </button>
+                <button
+                  type="button"
+                  disabled={acting}
+                  onClick={handleRunAll}
+                  className="te-keycap inline-flex items-center gap-1.5 rounded-full border-2 border-[#1C1F26] bg-[#007F83] px-3.5 py-1.5 text-xs font-extrabold text-white transition hover:bg-[#FF5A26]"
+                >
+                  {anyBusy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Play className="h-3.5 w-3.5" />
+                  )}
+                  一键全部采集
+                </button>
 
-            <button
-              type="button"
-              onClick={() => void fetchHub(false)}
-              title="刷新总览状态"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-slate-800 bg-slate-950 text-slate-200 transition hover:border-[#007F83] hover:text-[#007F83]"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-            </button>
+                <button
+                  type="button"
+                  onClick={() => void fetchHub(false)}
+                  title="刷新总览状态"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-slate-800 bg-slate-950 text-slate-200 transition hover:border-[#007F83] hover:text-[#007F83]"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                </button>
+              </>
+            )}
           </div>
         </div>
 
+        {/* Showcase Summary Strip (Static Demo) OR Unified Daily Collection Schedule + Local Dir Bar (Local Mode) */}
+        {IS_STATIC_DEMO ? (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t-2 border-slate-800 pt-3 text-xs">
+            <p className="font-medium text-slate-300">
+              📡 垂直聚焦具身智能与机器人方向：聚合 <strong className="text-slate-100">33 路</strong> 学术顶刊/顶会/开源雷达、<strong className="text-slate-100">139 位</strong> 机器人学者推特流与 <strong className="text-slate-100">281 讲</strong> 体系课程（支持全文检索、往期回溯、Markdown 导出与浏览器 Pyodide 实验）。
+            </p>
+          </div>
+        ) : (
+          <>
         {/* Unified Daily Collection Schedule Bar */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t-2 border-slate-800 pt-3">
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -449,6 +508,8 @@ export function TodayHubView({ onOpenChannel }: TodayHubViewProps) {
               )}
             </div>
           </div>
+        )}
+          </>
         )}
 
         {scheduleNotice && (
@@ -752,15 +813,17 @@ export function TodayHubView({ onOpenChannel }: TodayHubViewProps) {
                 </div>
 
                 <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={bot.busy || acting}
-                    onClick={() => void handleRunOne(bot.key)}
-                    className="te-keycap inline-flex items-center gap-1 rounded-xl border-2 border-slate-800 bg-slate-950 px-2.5 py-1.5 text-[11px] font-bold text-slate-200 transition hover:border-[#007F83] hover:text-[#007F83] disabled:opacity-45"
-                  >
-                    <Play className="h-3 w-3" />
-                    {CHANNELS_META[bot.key].actionLabel}
-                  </button>
+                  {!IS_STATIC_DEMO && (
+                    <button
+                      type="button"
+                      disabled={bot.busy || acting}
+                      onClick={() => void handleRunOne(bot.key)}
+                      className="te-keycap inline-flex items-center gap-1 rounded-xl border-2 border-slate-800 bg-slate-950 px-2.5 py-1.5 text-[11px] font-bold text-slate-200 transition hover:border-[#007F83] hover:text-[#007F83] disabled:opacity-45"
+                    >
+                      <Play className="h-3 w-3" />
+                      {CHANNELS_META[bot.key].actionLabel}
+                    </button>
+                  )}
 
                   {effectiveDay && (
                     <>
@@ -777,14 +840,25 @@ export function TodayHubView({ onOpenChannel }: TodayHubViewProps) {
                         )}
                         MD
                       </button>
-                      <a
-                        href={`/api/digest/export/${bot.key}?day=${encodeURIComponent(effectiveDay)}`}
-                        download
-                        title="下载本期 Markdown 文件"
-                        className="inline-flex items-center gap-1 rounded-xl border-2 border-slate-800 bg-slate-950 px-2.5 py-1.5 text-[11px] font-bold text-slate-300 transition hover:border-[#007F83] hover:text-[#007F83]"
-                      >
-                        <Download className="h-3 w-3" />
-                      </a>
+                      {IS_STATIC_DEMO ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleDownloadMarkdown(bot.key, effectiveDay)}
+                          title="下载本期 Markdown 文件"
+                          className="inline-flex items-center gap-1 rounded-xl border-2 border-slate-800 bg-slate-950 px-2.5 py-1.5 text-[11px] font-bold text-slate-300 transition hover:border-[#007F83] hover:text-[#007F83]"
+                        >
+                          <Download className="h-3 w-3" />
+                        </button>
+                      ) : (
+                        <a
+                          href={`/api/digest/export/${bot.key}?day=${encodeURIComponent(effectiveDay)}`}
+                          download
+                          title="下载本期 Markdown 文件"
+                          className="inline-flex items-center gap-1 rounded-xl border-2 border-slate-800 bg-slate-950 px-2.5 py-1.5 text-[11px] font-bold text-slate-300 transition hover:border-[#007F83] hover:text-[#007F83]"
+                        >
+                          <Download className="h-3 w-3" />
+                        </a>
+                      )}
                     </>
                   )}
 

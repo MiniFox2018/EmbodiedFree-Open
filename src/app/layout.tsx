@@ -34,19 +34,30 @@ const jetbrainsMono = localFont({
 });
 
 const SITE_BASE_URL = (() => {
-  const raw = (process.env.NEXT_PUBLIC_SITE_URL || 'https://embodiedfree.org').trim();
+  const fallback =
+    process.env.STATIC_DEMO === '1' || process.env.NEXT_PUBLIC_STATIC_DEMO === '1'
+      ? 'https://minifox2018.github.io/EmbodiedFree-Open'
+      : 'https://embodiedfree.org';
+  const raw = (process.env.NEXT_PUBLIC_SITE_URL || fallback).trim();
   try {
     return new URL(raw);
   } catch {
-    return new URL('https://embodiedfree.org');
+    return new URL(fallback);
   }
 })();
 
 export const metadata: Metadata = {
   metadataBase: SITE_BASE_URL,
+  referrer: 'no-referrer',
   title: '具身自由 EmbodiedFree — 具身智能与机器人全渠道高信噪比情报门户',
   description:
-    '一屏看尽全球具身智能、人形机器人、四足运控与 VLA 大模型源头活水，集成全渠道信源矩阵与具身学习手册。',
+    '垂直聚焦具身智能、人形机器人、四足运控与 VLA 大模型：集成 33 路顶刊/顶会/开源前沿情报、139 位机器人学者推特流与 281 讲体系化学习手册。',
+  openGraph: {
+    title: '具身自由 EmbodiedFree — 具身智能与机器人开源情报与学习台',
+    description:
+      '01 前沿情报（33 路顶刊/顶会/arXiv/GitHub 雷达）· 02 推特信息流（139 位具身学者与实验室）· 03 学习手册（281 讲 DAG 路线图 + 浏览器 Pyodide 实验）。',
+    type: 'website',
+  },
 };
 
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('embodiedfree_theme_googie_v1');document.documentElement.setAttribute('data-theme',t==='dark'?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();`;
@@ -64,6 +75,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        <meta name="referrer" content="no-referrer" />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body

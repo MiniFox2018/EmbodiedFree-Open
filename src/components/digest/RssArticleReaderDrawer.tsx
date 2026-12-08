@@ -41,7 +41,7 @@ export interface RssArticleReaderDrawerProps {
   onPrev: () => void;
   onNext: () => void;
   formatPublished: (raw: string) => string;
-  onSaveFullText: (payload: {
+  onSaveFullText?: (payload: {
     day: string;
     entryId: number;
     content: string;
@@ -296,6 +296,7 @@ export function RssArticleReaderDrawer({
   };
 
   const handleSavePaste = async () => {
+    if (!onSaveFullText) return;
     setImportError('');
     setImportSuccess('');
     const useHtml = Boolean(importHtmlPayload.trim());
@@ -606,8 +607,8 @@ export function RssArticleReaderDrawer({
               })}
             </article>
 
-            {/* Full-Text Upgrade / Paste Import Panel */}
-            {(!hasFullText || importOpen) && (
+            {/* Full-Text Upgrade / Paste Import Panel (only when editable in local mode) */}
+            {onSaveFullText && (!hasFullText || importOpen) && (
               <section className="space-y-3 rounded-2xl border-2 border-dashed border-[#FFB800] bg-slate-950 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-1">
@@ -716,10 +717,26 @@ export function RssArticleReaderDrawer({
               </section>
             )}
 
+            {/* Read-only notice when summary-only in static showcase mode */}
+            {!onSaveFullText && !hasFullText && safeHref && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-950 px-4 py-3 text-xs text-slate-300">
+                <span>当前条目展示源站摘要，点击右侧按钮可前往原站阅读完整论文或图文。</span>
+                <a
+                  href={safeHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="te-keycap inline-flex items-center gap-1 rounded-full border-2 border-[#1C1F26] bg-[#007F83] px-3 py-1 font-bold text-white transition hover:bg-[#FF5A26]"
+                >
+                  打开原文
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            )}
+
             {/* Footer Utilities */}
             <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-4 text-[11px] text-slate-400">
               <span>{entry.body_note || (hasFullText ? '已完整收录正文，支持站内检索与 Markdown 复制。' : '')}</span>
-              {hasFullText && !importOpen && (
+              {onSaveFullText && hasFullText && !importOpen && (
                 <button
                   type="button"
                   onClick={() => setImportOpen(true)}

@@ -301,6 +301,12 @@ export function useChromeTranslator() {
             }
             rateLimitRetriesRef.current = 0;
             nextCloudAttemptRef.current = 0;
+            if (response.status === 403) {
+              for (const text of [...texts, ...remaining.slice(offset)]) inFlightRef.current.delete(text);
+              pendingRef.current.clear();
+              failure = result?.error || '当前展示模式仅支持 Chrome 内置本地翻译';
+              return;
+            }
             if (!response.ok || !result?.ok || !Array.isArray(result.translations)) {
               for (const text of texts) inFlightRef.current.delete(text);
               failure = result?.error || '翻译服务暂时不可用';

@@ -182,12 +182,22 @@ async function dumpDynamicApiSnapshots() {
     if (hub && typeof hub === 'object') {
       hub.dataDir = 'data/ (GitHub Pages Read-Only Snapshot)';
     }
+    // Keep client Cmd+K search index compact (~3 MB instead of 11+ MB) while preserving full titles/headings/tools
+    const compactStudyIndex = Array.isArray(studyIndex)
+      ? studyIndex.map((sec) => ({
+          ...sec,
+          cleanText:
+            typeof sec.cleanText === 'string' && sec.cleanText.length > 480
+              ? sec.cleanText.slice(0, 480)
+              : sec.cleanText,
+        }))
+      : [];
     writeJsonFile('digest/hub.json', hub);
     writeJsonFile('digest/sources.json', sources);
     writeJsonFile('curated.json', curated);
-    writeJsonFile('study/search-index.json', studyIndex);
+    writeJsonFile('study/search-index.json', compactStudyIndex);
     console.log(
-      `[static-demo] Dumped hub (${hub.bots?.length} bots), sources (${sources.sources?.length}), curated (${curated.items?.length}), studyIndex (${studyIndex.length} sections)`
+      `[static-demo] Dumped hub (${hub.bots?.length} bots), sources (${sources.sources?.length}), curated (${curated.items?.length}), studyIndex (${compactStudyIndex.length} sections)`
     );
 
     for (const ch of ['rss', 'news', 'ghtrend', 'stars']) {
