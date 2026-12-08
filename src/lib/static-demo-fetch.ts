@@ -46,7 +46,7 @@ async function fetchStaticJson<T>(
   origFetch: typeof window.fetch,
   relPath: string
 ): Promise<T | null> {
-  const res = await origFetch(staticAssetUrl(relPath), { cache: 'force-cache' });
+  const res = await origFetch(staticAssetUrl(relPath), { cache: 'no-cache' });
   if (!res.ok) return null;
   return (await res.json()) as T;
 }
@@ -407,7 +407,7 @@ async function handleStaticApiRequest(
     const file = (searchParams.get('file') || '').trim();
     if (!track || !file) return jsonResponse({ ok: false, error: '缺少参数' }, 400);
     const encodedPath = [track, ...file.split('/')].map(encodeURIComponent).join('/');
-    const res = await origFetch(staticAssetUrl(`study/notes/${encodedPath}`), { cache: 'force-cache' });
+    const res = await origFetch(staticAssetUrl(`study/notes/${encodedPath}`), { cache: 'no-cache' });
     if (!res.ok) return jsonResponse({ ok: false, error: `未找到讲义：${track}/${file}` }, 404);
     const content = await res.text();
     return jsonResponse({ ok: true, track, file, content, source: track });
