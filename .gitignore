@@ -1,0 +1,25 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# next.js
+/.next/
+/out/
+/build
+
+# runtime scratch
+/data/.locks/
+/data/.sessions/
+/data/read-state.json
+/data/study-progress.json
+/data/**/*.tmp
+/data/**/*.corrupt.*
+
+# env & local
+.env*
+!.env.example
+.DS_Store
+*.pem
+*.tsbuildinfo
+next-env.d.ts

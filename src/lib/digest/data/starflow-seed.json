@@ -1,0 +1,101 @@
+{
+  "snapshot": {
+    "updatedAt": "2026-12-08T04:00:00Z",
+    "repos": [
+      {
+        "fullName": "google-deepmind/mujoco_menagerie",
+        "description": "A collection of high-quality models for the MuJoCo physics engine, curated by Google DeepMind.",
+        "language": "Python",
+        "stars": 4394,
+        "summary": "Google DeepMind 整理的 MuJoCo 仿真模型库，收录机械臂、腿式机器人和移动底盘等可复用模型，便于搭建仿真场景与验证控制算法。",
+        "category": "具身智能与机器人"
+      },
+      {
+        "fullName": "Genesis-Embodied-AI/genesis-world",
+        "description": "Simulation platform for general-purpose robotics & embodied AI learning.",
+        "language": "Python",
+        "stars": 30281,
+        "summary": "面向通用机器人与具身智能的物理仿真平台，支持刚体、柔体等多种求解与耦合，并提供渲染、传感器及并行仿真示例。",
+        "category": "具身智能与机器人"
+      },
+      {
+        "fullName": "isaac-sim/IsaacLab",
+        "description": "Unified framework for robot learning with multi-physics/renderer support",
+        "language": "Python",
+        "stars": 8693,
+        "summary": "面向机器人学习的 GPU 加速仿真框架，提供机械臂、四足和人形机器人任务、物理求解与传感器模拟，适合强化学习和模仿学习实验。",
+        "category": "具身智能与机器人"
+      },
+      {
+        "fullName": "Physical-Intelligence/openpi",
+        "description": "Physical Intelligence 的开源机器人学习模型和工具包。",
+        "language": "Python",
+        "stars": 14722,
+        "summary": "Physical Intelligence 的机器人策略库，提供 π₀ 系列视觉语言动作模型（VLA）及训练、推理代码，可用于复现和微调机器人操作策略。",
+        "category": "具身智能与机器人"
+      },
+      {
+        "fullName": "huggingface/lerobot",
+        "description": "🤗 LeRobot: Making AI for Robotics more accessible with end-to-end learning",
+        "language": "Python",
+        "stars": 29009,
+        "summary": "Hugging Face 的机器人学习工具集，提供真实机器人数据集、策略模型与训练和部署组件。",
+        "category": "具身智能与机器人"
+      },
+      {
+        "fullName": "mithi/robotics-coursework",
+        "description": "🤖 Places where you can learn robotics (and stuff like that) online 🤖",
+        "language": "",
+        "stars": 5398,
+        "summary": "机器人自学课程索引，汇总数学基础、编程、控制、感知和机器人系统等在线学习资料。",
+        "category": "具身智能与机器人"
+      },
+      {
+        "fullName": "mathworks-robotics/awesome-matlab-robotics",
+        "description": "This is a list of awesome demos, tutorials, utilities and overall resources for the robotics community that use MATLAB and Simulink.",
+        "language": "",
+        "stars": 1887,
+        "summary": "MathWorks 整理的机器人开发资料索引，汇集基于 MATLAB 和 Simulink 的演示、教程与辅助工具。",
+        "category": "具身智能与机器人"
+      },
+      {
+        "fullName": "Xbotics-Embodied-AI-club/Xbotics-Embodied-Guide",
+        "description": "Xbotics 社区具身智能学习指南：我们把“具身综述→学习路线→仿真学习→开源实物→人物访谈→公司图谱”串起来，帮助新手和实战者快速定位路径、落地项目与参与开源。",
+        "language": "Python",
+        "stars": 1614,
+        "summary": "Xbotics 社区整理的具身智能学习指南，涵盖综述、学习路线、仿真、开源真机与行业资源。",
+        "category": "具身智能与机器人"
+      },
+      {
+        "fullName": "haosulab/ManiSkill",
+        "description": "ManiSkill3: GPU Parallelized Robotics Simulation and Rendering for Generalizable Embodied AI",
+        "language": "Python",
+        "stars": 4950,
+        "summary": "UCSD 苏昊团队开源的 GPU 并行机器人仿真与渲染基准，支持 30,000+ FPS 灵巧操作、移动操作与多模态视触觉评测。",
+        "category": "具身智能与机器人"
+      },
+      {
+        "fullName": "ob-f/OpenBot",
+        "description": "OpenBot leverages smartphones as brains for low-cost robots. We have designed a small electric vehicle that costs about $50 and serves as a robot body. Our software stack for Android smartphones supports advanced robotics workloads such as person following and real-time autonomous navigation.",
+        "language": "Swift",
+        "stars": 3804,
+        "summary": "Intel ISL 开源的低成本机器人软硬件栈，用智能手机作为主控大脑搭配约 50 美元轮式底盘，支持人体跟随与实时自主导航。",
+        "category": "具身智能与机器人"
+      }
+    ],
+    "groups": [
+      [
+        "google-deepmind/mujoco_menagerie",
+        "Genesis-Embodied-AI/genesis-world",
+        "isaac-sim/IsaacLab",
+        "Physical-Intelligence/openpi",
+        "huggingface/lerobot",
+        "mithi/robotics-coursework",
+        "mathworks-robotics/awesome-matlab-robotics",
+        "Xbotics-Embodied-AI-club/Xbotics-Embodied-Guide",
+        "haosulab/ManiSkill",
+        "ob-f/OpenBot"
+      ]
+    ]
+  }
+}

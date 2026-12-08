@@ -1,0 +1,707 @@
+[
+  {
+    "handle": "DrJimFan",
+    "displayName": "Jim Fan",
+    "category": "具身与机器人",
+    "note": "NVIDIA GEAR 具身智能负责人 · GR00T / 物理世界模型"
+  },
+  {
+    "handle": "physical_int",
+    "displayName": "Physical Intelligence",
+    "category": "具身与机器人",
+    "note": "π0 / π0.5 / π0.7 通用具身基础模型实验室"
+  },
+  {
+    "handle": "OpenAI",
+    "displayName": "OpenAI",
+    "category": "前沿AI实验室",
+    "note": "前沿多模态推理、通用模型与科学发现官方号"
+  },
+  {
+    "handle": "svlevine",
+    "displayName": "Sergey Levine",
+    "category": "具身与机器人",
+    "note": "UC Berkeley RAIL · Physical Intelligence 联合创始人"
+  },
+  {
+    "handle": "chelseabfinn",
+    "displayName": "Chelsea Finn",
+    "category": "具身与机器人",
+    "note": "Stanford IRIS · Physical Intelligence 联合创始人"
+  },
+  {
+    "handle": "hausman_k",
+    "displayName": "Karol Hausman",
+    "category": "具身与机器人",
+    "note": "Physical Intelligence CEO · 机器人基础模型"
+  },
+  {
+    "handle": "RussTedrake",
+    "displayName": "Russ Tedrake",
+    "category": "具身与机器人",
+    "note": "MIT CSAIL / TRI · 机器人动力学、规划与 LBM"
+  },
+  {
+    "handle": "Ken_Goldberg",
+    "displayName": "Ken Goldberg",
+    "category": "具身与机器人",
+    "note": "UC Berkeley AUTOLab · 灵巧抓取与机器人操作"
+  },
+  {
+    "handle": "RemiCadene",
+    "displayName": "Remi Cadene",
+    "category": "具身与机器人",
+    "note": "Hugging Face LeRobot 开源具身栈核心作者"
+  },
+  {
+    "handle": "tonyzzhao",
+    "displayName": "Tony Zhao",
+    "category": "具身与机器人",
+    "note": "ACT / ALOHA / Mobile ALOHA 灵巧模仿学习作者"
+  },
+  {
+    "handle": "_milankovac_",
+    "displayName": "Milan Kovac",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "1x_tech",
+    "displayName": "1X",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "ABBRobotics",
+    "displayName": "ABB Robotics",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "abhishekunique7",
+    "displayName": "Abhishek Gupta",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "adcock_brett",
+    "displayName": "Brett Adcock",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "AGIBOTofficial",
+    "displayName": "AGIBOT",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "agilityrobotics",
+    "displayName": "Agility",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "AjayMandlekar",
+    "displayName": "Ajay Mandlekar",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "alexkoch_ai",
+    "displayName": "Alexander Koch",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "animesh_garg",
+    "displayName": "Animesh Garg",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "Apptronik",
+    "displayName": "Apptronik",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "arlteam",
+    "displayName": "AutonomousRobotsLab",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "BerntBornich",
+    "displayName": "Bernt Bornich",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "BostonDynamics",
+    "displayName": "Boston Dynamics",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "carlo_sferrazza",
+    "displayName": "Carlo Sferrazza",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "chris_j_paxton",
+    "displayName": "Chris Paxton",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "CMU_Robotics",
+    "displayName": "CMU Robotics Institute",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "corl_conf",
+    "displayName": "Conference on Robot Learning",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "CyberRobooo",
+    "displayName": "CyberRobo",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "danfei_xu",
+    "displayName": "Danfei Xu",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "davsca1",
+    "displayName": "Davide Scaramuzza",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "deepakpathak",
+    "displayName": "Deepak Pathak",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "dynamicrobots",
+    "displayName": "Oxford Dynamic Robot Systems",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "ericjang11",
+    "displayName": "Eric Jang",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "erwincoumans",
+    "displayName": "Erwin Coumans 🇺🇦",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "Figure_robot",
+    "displayName": "Figure",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "GalaxeaDynamics",
+    "displayName": "Galaxea Dynamics",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "GalbotRobotics",
+    "displayName": "Galbot",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "GeneralistAI",
+    "displayName": "Generalist",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "gs_ai_",
+    "displayName": "Genesis AI",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "GuanyaShi",
+    "displayName": "Guanya Shi",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "gupta_abhinav_",
+    "displayName": "Abhinav Gupta",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "HRI_Conference",
+    "displayName": "The HRI Conference",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "humynlabs",
+    "displayName": "Humyn Labs",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "ias_tudarmstadt",
+    "displayName": "Intelligent Autonomous Systems Group",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "ieee_ras_icra",
+    "displayName": "IEEE ICRA",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "ieeeiros",
+    "displayName": "ieeeIROS",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "IntellRobotLabs",
+    "displayName": "Intelligent Robotics Lab URJC",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "jiajunwu_cs",
+    "displayName": "Jiajun Wu",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "kevin_zakka",
+    "displayName": "Kevin Zakka",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "ki_ki_ki1",
+    "displayName": "Takahiro Miki",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "kvablack",
+    "displayName": "Kevin Black",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "leggedrobotics",
+    "displayName": "Robotic Systems Lab",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "LeRobotHF",
+    "displayName": "LeRobot",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "LerrelPinto",
+    "displayName": "Lerrel Pinto",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "leto__jean",
+    "displayName": "Jeannette Bohg",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "LightwheelAI",
+    "displayName": "Lightwheel",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "LimX_Dynamics",
+    "displayName": "LimX Dynamics",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "lukas_m_ziegler",
+    "displayName": "Lukas Ziegler",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "Majumdar_Ani",
+    "displayName": "Anirudha Majumdar",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "make_robot_go",
+    "displayName": "Ros Shinkle",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "mangahomanga",
+    "displayName": "Homanga Bharadhwaj",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "milesmacklin",
+    "displayName": "Miles Macklin",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "neil_nie_",
+    "displayName": "Neil Nie",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "NVIDIARobotics",
+    "displayName": "NVIDIA Robotics",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "OpenDriveLab",
+    "displayName": "OpenDriveLab",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "OpenRoboticsOrg",
+    "displayName": "Open Robotics",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "pabbeel",
+    "displayName": "Pieter Abbeel",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "peteflorence",
+    "displayName": "Pete Florence",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "pollenrobotics",
+    "displayName": "Pollen Robotics",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "pulkitology",
+    "displayName": "Pulkit Agrawal",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "qiayuanliao",
+    "displayName": "Qiayuan Liao",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "RemiFabreRobot",
+    "displayName": "Remi Fabre",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "Robohub",
+    "displayName": "Robohub",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "RoboPapers",
+    "displayName": "RoboPapers",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "RoboticsSciSys",
+    "displayName": "Robotics: Science and Systems",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "rosorg",
+    "displayName": "Robot Operating System (ROS)",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "SciRobotics",
+    "displayName": "Science Robotics",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "shahdhruv_",
+    "displayName": "Dhruv Shah",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "siyuanhuang95",
+    "displayName": "Siyuan Huang",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "SkildAI",
+    "displayName": "Skild AI",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "SongShuran",
+    "displayName": "Shuran Song",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "sundayrobotics",
+    "displayName": "Sunday",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "TairanHe99",
+    "displayName": "Tairan He",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "Tesla_Optimus",
+    "displayName": "Tesla Optimus",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "TheHumanoidHub",
+    "displayName": "The Humanoid Hub",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "therobotreport",
+    "displayName": "The Robot Report",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "therobotstudio",
+    "displayName": "Rob Knight",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "TheSanctuaryAI",
+    "displayName": "Sanctuary AI",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "UnitreeRobotics",
+    "displayName": "Unitree",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "VerneRobotics",
+    "displayName": "Verne",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "WeeklyRobotics",
+    "displayName": "WeeklyRobotics",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "wenlong_huang",
+    "displayName": "Wenlong Huang",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "xiao_ted",
+    "displayName": "Ted Xiao",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "xiaolonw",
+    "displayName": "Xiaolong Wang",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "XRoboHub",
+    "displayName": "RoboHub🤖",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "XSquareRobot",
+    "displayName": "X Square Robot",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "xuxin_cheng",
+    "displayName": "Xuxin Cheng",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "YevgenChebotar",
+    "displayName": "Yevgen Chebotar ✈️ CoRL 2026",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "yukez",
+    "displayName": "Yuke Zhu",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "YunzhuLiYZ",
+    "displayName": "Yunzhu Li",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "yuvaltassa",
+    "displayName": "Yuval Tassa",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "zhengyiluo",
+    "displayName": "Zhengyi “Zen” Luo",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "zhou_xian_",
+    "displayName": "Zhou Xian",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "zipengfu",
+    "displayName": "Zipeng Fu",
+    "category": "具身与机器人"
+  },
+  {
+    "handle": "AIatMeta",
+    "displayName": "AI at Meta",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "Alibaba_Qwen",
+    "displayName": "Qwen",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "allen_ai",
+    "displayName": "Ai2",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "AmazonScience",
+    "displayName": "Amazon Science",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "AnthropicAI",
+    "displayName": "Anthropic",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "AntLingAGI",
+    "displayName": "Ant Ling",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "BAAIBeijing",
+    "displayName": "BAAI",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "berkeley_ai",
+    "displayName": "Berkeley AI Research",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "ByteDanceSeed_",
+    "displayName": "ByteDance Seed",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "deepseek_ai",
+    "displayName": "DeepSeek",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "demishassabis",
+    "displayName": "Demis Hassabis",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "drfeifei",
+    "displayName": "Fei-Fei Li",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "fchollet",
+    "displayName": "François Chollet",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "GoogleAI",
+    "displayName": "Google AI",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "GoogleDeepMind",
+    "displayName": "Google DeepMind",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "huggingface",
+    "displayName": "Hugging Face",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "JensenHuang",
+    "displayName": "Jensen Huang",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "karpathy",
+    "displayName": "Andrej Karpathy",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "lilianweng",
+    "displayName": "Lilian Weng",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "MIT",
+    "displayName": "Massachusetts Institute of Technology (MIT)",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "MIT_CSAIL",
+    "displayName": "MIT CSAIL",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "MSFTResearch",
+    "displayName": "Microsoft Research",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "nvidia",
+    "displayName": "NVIDIA",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "NVIDIAAI",
+    "displayName": "NVIDIA AI",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "OpenBMB",
+    "displayName": "OpenBMB",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "sainingxie",
+    "displayName": "Saining Xie",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "SenseTime_AI",
+    "displayName": "SenseTime",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "TencentHunyuan",
+    "displayName": "Tencent Hy",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "theworldlabs",
+    "displayName": "World Labs",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "ylecun",
+    "displayName": "Yann LeCun",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "Zai_org",
+    "displayName": "Z.ai",
+    "category": "前沿AI实验室"
+  },
+  {
+    "handle": "_akhaliq",
+    "displayName": "AK",
+    "category": "学术与开源"
+  },
+  {
+    "handle": "IEEESpectrum",
+    "displayName": "IEEE Spectrum",
+    "category": "学术与开源"
+  },
+  {
+    "handle": "PyTorch",
+    "displayName": "PyTorch",
+    "category": "学术与开源"
+  }
+]
