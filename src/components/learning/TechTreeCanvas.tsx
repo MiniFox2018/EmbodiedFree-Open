@@ -1,5 +1,6 @@
 'use client';
 
+import { indexLearningResources } from '@/lib/resource-index';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -452,11 +453,12 @@ export function TechTreeCanvas({
     };
   }, [selectedNode, filteredNodes, nodes]);
 
+  const byNode = useMemo(() => indexLearningResources(allItems), [allItems]);
   const mountedItems = useMemo(() => {
     return selectedNode
-      ? allItems.filter((item) => item.node_ids.includes(selectedNode.node_id))
+      ? byNode.get(selectedNode.node_id) ?? []
       : allItems.filter((item) => item.node_ids.length > 0);
-  }, [selectedNode, allItems]);
+  }, [selectedNode, allItems, byNode]);
 
   const parentNodes = useMemo(() => {
     return selectedNode
@@ -674,9 +676,7 @@ export function TechTreeCanvas({
     const isSelected = selectedNodeId === node.node_id;
     const isCompleted = effectiveCompletedIds.includes(node.node_id);
     const diffMeta = DIFFICULTY_BADGE[node.difficulty];
-    const mountedCount = allItems.filter((item) =>
-      item.node_ids.includes(node.node_id)
-    ).length;
+    const mountedCount = byNode.get(node.node_id)?.length ?? 0;
 
     const isPrereqOfSelected =
       selectedNode?.parent_ids.includes(node.node_id) ?? false;

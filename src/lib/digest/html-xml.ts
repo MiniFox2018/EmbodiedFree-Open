@@ -668,6 +668,7 @@ export interface ParsedFeedItem {
   summaryRaw: string;
   contentHtml: string;
   publishedRaw: string;
+  registeredRaw?: string;
   categories: string[];
   image: string;
 }

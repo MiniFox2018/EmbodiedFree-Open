@@ -180,6 +180,12 @@ interface CrossrefWorkRow {
   author?: Array<{ given?: string; family?: string }>;
   created?: { 'date-time'?: string };
   published?: { 'date-parts'?: number[][] };
+  'published-online'?: { 'date-parts'?: number[][] };
+}
+
+function crossrefExactDate(parts?: number[]): string {
+  if (!parts || parts.length < 3) return '';
+  return `${parts[0]}-${String(parts[1]).padStart(2, '0')}-${String(parts[2]).padStart(2, '0')}`;
 }
 
 export function parseCrossrefWorksFeed(
@@ -218,20 +224,16 @@ export function parseCrossrefWorksFeed(
       2500
     );
 
-    const parts = row.published?.['date-parts']?.[0];
     const pubFromParts =
-      parts && parts.length >= 1
-        ? `${parts[0]}-${String(parts[1] || 1).padStart(2, '0')}-${String(parts[2] || 1).padStart(2, '0')}`
-        : '';
+      crossrefExactDate(row['published-online']?.['date-parts']?.[0]) ||
+      crossrefExactDate(row.published?.['date-parts']?.[0]);
     const createdIso = row.created?.['date-time'] || '';
-    const publishedRaw =
-      pubFromParts && !pubFromParts.endsWith('-01-01')
-        ? pubFromParts
-        : createdIso || pubFromParts;
+    const publishedRaw = pubFromParts || createdIso;
 
     const meta = [
       venue ? `期刊：${venue}` : '',
       authors.length > 0 ? `作者：${authors.join(', ')}` : '',
+      !pubFromParts && createdIso ? '日期采用 Crossref DOI 登记时间' : '',
     ]
       .filter(Boolean)
       .join(' · ');
@@ -244,6 +246,7 @@ export function parseCrossrefWorksFeed(
       summaryRaw: fullText || rawTitle,
       contentHtml: fullText || rawTitle,
       publishedRaw,
+      registeredRaw: createdIso,
       categories: venue ? [venue] : [],
       image: '',
     });

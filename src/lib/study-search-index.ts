@@ -4,7 +4,6 @@ import {
   normalizeSearchQueryText,
   slugifyHeading,
 } from '@/lib/markdown-utils';
-import { NgramIndex } from '@/lib/ngram-index';
 import { SEED_LEARNING_NODES } from '@/lib/seed-data';
 import { getStudyNoteContentServer } from '@/lib/study-notes';
 import type { LearningNode } from '@/lib/types';
@@ -42,8 +41,6 @@ export const slugifyStudyHeading = slugifyHeading;
 declare global {
   // eslint-disable-next-line no-var
   var __studySearchIndex: IndexedSection[] | undefined;
-  // eslint-disable-next-line no-var
-  var __studySearchNgramIndex: NgramIndex | undefined;
   // eslint-disable-next-line no-var
   var __studySearchQueryCache: Map<string, StudySearchHit[]> | undefined;
   // eslint-disable-next-line no-var
@@ -251,48 +248,10 @@ async function buildStudySearchIndex(): Promise<{
     const batch = SEED_LEARNING_NODES.slice(i, i + BATCH_SIZE);
     const batchResults = await Promise.all(
       batch.map(async (node) => {
-        const track = node.note_track || 'embodied-core';
-        const isSpine = typeof node.spine_order === 'number';
-        const tier = node.tier;
-        if (!node.note_file) {
-          return [
-            {
-              node_id: node.node_id,
-              title: node.title,
-              titleLower: normalizeIndexedText(node.title),
-              track,
-              isSpine,
-              tier,
-              stage_name: node.stage_name,
-              toolsLower: normalizeIndexedText(node.key_tools.join(' ')),
-              headingLower: '',
-              cleanText: node.summary,
-              cleanTextLower: normalizeIndexedText(node.summary),
-            } satisfies IndexedSection,
-          ];
-        }
-
-        const res = await getStudyNoteContentServer(track, node.note_file);
-        if (!res.ok) {
-          complete = false;
-          return [
-            {
-              node_id: node.node_id,
-              title: node.title,
-              titleLower: normalizeIndexedText(node.title),
-              track,
-              isSpine,
-              tier,
-              stage_name: node.stage_name,
-              toolsLower: normalizeIndexedText(node.key_tools.join(' ')),
-              headingLower: '',
-              cleanText: node.summary,
-              cleanTextLower: normalizeIndexedText(node.summary),
-            } satisfies IndexedSection,
-          ];
-        }
-
-        return parseNoteIntoSections(node, res.content);
+        if (!node.note_file) return parseNoteIntoSections(node, '');
+        const res = await getStudyNoteContentServer(node.note_track || 'embodied-core', node.note_file);
+        if (!res.ok) complete = false;
+        return parseNoteIntoSections(node, res.ok ? res.content : '');
       })
     );
     sectionsByNode.push(...batchResults);
@@ -301,23 +260,11 @@ async function buildStudySearchIndex(): Promise<{
   return { sections: sectionsByNode.flat(), complete };
 }
 
-function buildStudyNgramIndex(sections: IndexedSection[]): NgramIndex {
-  const ngram = new NgramIndex(sections.length);
-  for (let i = 0; i < sections.length; i++) {
-    const sec = sections[i];
-    ngram.addDocument(i, `${sec.titleLower} ${sec.headingLower} ${sec.toolsLower} ${sec.cleanTextLower}`);
-  }
-  return ngram;
-}
-
 export async function getStudySearchIndex(): Promise<IndexedSection[]> {
   if (
     globalThis.__studySearchIndex &&
     globalThis.__studySearchIndexNodeCount === SEED_LEARNING_NODES.length
   ) {
-    if (!globalThis.__studySearchNgramIndex) {
-      globalThis.__studySearchNgramIndex = buildStudyNgramIndex(globalThis.__studySearchIndex);
-    }
     return globalThis.__studySearchIndex;
   }
   if (!globalThis.__studySearchIndexPromise) {
@@ -325,7 +272,6 @@ export async function getStudySearchIndex(): Promise<IndexedSection[]> {
       .then(({ sections, complete }) => {
         if (complete) {
           globalThis.__studySearchIndex = sections;
-          globalThis.__studySearchNgramIndex = buildStudyNgramIndex(sections);
           globalThis.__studySearchQueryCache = new Map();
           globalThis.__studySearchIndexNodeCount = SEED_LEARNING_NODES.length;
         }
@@ -405,18 +351,8 @@ export async function searchStudyNotes(
     if (cached) return cached;
   }
 
-  const ngram = globalThis.__studySearchNgramIndex;
-  // Candidate set via inverted n-gram index is a provable superset of all exact & multi-term matches
-  const candidateIds =
-    ngram && ngram.size === index.length
-      ? ngram.candidatesForAllTerms(terms.length > 0 ? terms : [qLower])
-      : null;
-
   const scored: Array<{ score: number; sec: IndexedSection }> = [];
-  const totalIter = candidateIds ? candidateIds.length : index.length;
-
-  for (let ci = 0; ci < totalIter; ci++) {
-    const sec = index[candidateIds ? candidateIds[ci] : ci];
+  for (const sec of index) {
     let score = 0;
 
     const inTitle = sec.titleLower.includes(qLower);
