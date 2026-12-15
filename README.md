@@ -15,7 +15,7 @@
 | --- | --- | --- |
 | **`01` 具身前沿总控台** | 4 路严格具身过滤频道（33 路顶刊/顶会/数据集 + 机器人要闻 + GitHub 具身榜 + 开源项目库） | https://minifox2018.github.io/EmbodiedFree-Open/ |
 | **`01` 融合信源矩阵** | 76 席学术顶刊/顶会/实验室与自动采集源统一视图，支持一键按体裁/平台筛选 | https://minifox2018.github.io/EmbodiedFree-Open/?mode=feed&channel=sources |
-| **`02` 推特信息流** | 139 位具身智能学者与核心实验室（972 条按月归档推文、站内视频播放、串推还原与本地简报） | https://minifox2018.github.io/EmbodiedFree-Open/?mode=twitter |
+| **`02` 推特信息流** | 139 位具身智能学者与核心实验室（1437 条按月归档推文、站内视频播放、串推还原与本地简报） | https://minifox2018.github.io/EmbodiedFree-Open/?mode=twitter |
 | **`03` 具身学习手册** | 42 讲具身通关主干（Spine DAG）+ 281 讲全栈讲义、KaTeX 公式与浏览器 Pyodide 实验 | https://minifox2018.github.io/EmbodiedFree-Open/?mode=learning |
 
 > *说明：GitHub Pages 在线展示版为全功能交互快照（学习打卡、已读状态与阅读偏好自动保存在您的浏览器本地）；如需一键开启实时自动采集、自定义信源与云端翻译，按文末「快速开始」克隆后 `npm run dev` 即可。*
