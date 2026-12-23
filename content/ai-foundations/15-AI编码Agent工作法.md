@@ -92,6 +92,8 @@ print(f"带验证闭环成功率 P_closed = {p_closed:.4f} ({p_closed:.1%})")
 
 > **选做练习** 把「给实验结果加个保存按钮」改成三条可检查的验收条件。写清保存成功会显示什么、刷新后能否看到同一份结果，以及保存失败时怎样重试。顺着 API 条目的示例找出请求、响应和界面反馈分别在哪一层。 [VibeHub · 验收标准](https://vibe-hub.org/acceptance-criteria) · [VibeHub · API](https://vibe-hub.org/api)
 
+> **交互选读** 围绕智能体基础概念、超越单轮提示词与人机协作框架的图解入门指南，适合与本节规格契约和上下文管理对照阅读。 [Agenti-quette · 人机协作礼仪指南](https://www.agentiquette.dev/)
+
 ### 2.2 项目规则分层落仓与上下文预算（Context Budget）
 
 不要在每次新建聊天窗口时反复口头叮嘱同一套规范——凡是 Agent 犯过两次以上的共性错误，都应沉淀进版本库根目录的工程规则文档（如 `PROJECT_RULES.md` 或工具对应的标准规则入口文件），并遵循**三层金字塔加载策略**：

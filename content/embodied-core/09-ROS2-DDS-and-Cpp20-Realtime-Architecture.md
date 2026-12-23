@@ -53,6 +53,8 @@
 
 > **网络基础补读** 在阅读 DDS 的可靠性策略前，先回顾 TCP 建连与 UDP 数据报的区别。 [网络、SSH 与防火墙 · 连通性与 TCP 探针](../cs-foundations/08-Linux系统与运维/06-网络-SSH-防火墙.md#3-1-ping-dns-双轨验证与-tcp-探针)
 
+> **交互选读** 若希望在装机前先直观看懂 ROS 2 的话题（Pub/Sub）、服务、动作、TF 与导航数据流，可先做浏览器互动小游戏与实验（纯前端教学仿真，不运行真实 DDS）。 [Robot System Quest · Guide (EN)](https://mertcookimg.github.io/robot-system-quest/guide/?lang=en) · [GitHub 源码](https://github.com/mertcookimg/robot-system-quest)
+
 ROS 1 依赖单点总机 `roscore` 登记地址并默认走 TCP 字节流——一旦总机崩溃全网失联，且在移动底盘颠簸 Wi-Fi 下只要丢一个小包，TCP 队头阻塞就会扣押后续所有新图像等待重传。ROS 2（当前长期支持首选 **Ubuntu 24.04 + ROS 2 Jazzy**）全面转向去中心化工业中间件 **DDS（Data Distribution Service）**：每个节点通过 **SPDP/SEDP 协议**自动对等发现，支持按话题精细定制**服务质量契约（QoS）**。
 
 几乎每位新手联调真机的第一天都栽过同一个跟头：`ros2 topic list` 明明看得到 `/camera/image_raw`，但自己写的订阅节点（或 `ros2 topic echo`）却一帧数据都进不来！根源在于 DDS 的 **RxO（Request vs Offered，“买方要求 vs 卖方承诺”）兼容性铁律**：**发布者承诺的服务等级必须大于等于订阅者的最低要求（$\text{Offered} \ge \text{Requested}$）！**

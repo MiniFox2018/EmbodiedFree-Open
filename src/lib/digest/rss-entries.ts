@@ -27,7 +27,7 @@ export function estimateReadingStats(text: string): {
 
 export function rssArticleKey(url: string): string {
   const arxivId = (url || '').trim().match(
-    /^https?:\/\/(?:www\.)?(?:(?:arxiv|alphaxiv)\.org\/(?:abs|pdf)\/|huggingface\.co\/papers\/|doi\.org\/10\.48550\/arxiv\.)(\d{4}\.\d{4,5})(?:v\d+)?(?:\.pdf)?(?:[/?#]|$)/i
+    /^https?:\/\/(?:(?:www\.|export\.)?arxiv\.org\/(?:abs|pdf|html)\/|(?:www\.)?alphaxiv\.org\/(?:abs|pdf)\/|(?:www\.)?huggingface\.co\/papers\/|(?:www\.)?doi\.org\/10\.48550\/arxiv\.)(\d{4}\.\d{4,5})(?:v\d+)?(?:\.pdf)?(?:[/?#]|$)/i
   )?.[1];
   return arxivId ? `arxiv:${arxivId}` : normalizeCuratedUrl(url);
 }
@@ -37,7 +37,10 @@ export function isLegacyOpenAlexDate(
   feedUrl?: string
 ): boolean {
   return Boolean(
-    entry.published && !entry.publishedFromFeed && /^https:\/\/api\.openalex\.org\/works(?:[/?]|$)/i.test(feedUrl || '')
+    entry.published && !entry.publishedFromFeed && (
+      /^https:\/\/api\.openalex\.org\/works(?:[/?]|$)/i.test(feedUrl || '') ||
+      /^https:\/\/api\.crossref\.org\/journals\/(?:1941-0468|2377-3766|1556-4967)\/works(?:[/?]|$)/i.test(feedUrl || '')
+    )
   );
 }
 

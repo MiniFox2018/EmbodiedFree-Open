@@ -32,7 +32,7 @@ const BROWSER_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 const TWITTER_EPOCH_MS = BigInt(1288834974657);
-const JINA_FREE_INTERVAL_MS = 2800;
+const JINA_FREE_INTERVAL_MS = 3200;
 const JINA_AUTH_INTERVAL_MS = 250;
 const SYNDICATION_COOLDOWN_MS = 15 * 60 * 1000;
 const MAX_SYNDICATION_TWEETS_PER_ACCOUNT = 60;
@@ -41,6 +41,63 @@ const BATCH_SYNC_CONCURRENCY = 8;
 const BATCH_FLUSH_SIZE = 25;
 const BATCH_FLUSH_INTERVAL_MS = 4500;
 const AUTO_SYNC_COOLDOWN_MS = 20 * 60 * 1000;
+const X_DIRECT_SHELL_TRIP_THRESHOLD = 3;
+const JINA_FREE_SHELL_TRIP_THRESHOLD = 5;
+
+interface TwitterBatchCircuit {
+  xDirectConsecutiveShellHits: number;
+  xDirectShellTripped: boolean;
+  jinaFreeConsecutiveShellHits: number;
+  jinaFreeShellTripped: boolean;
+  jinaAuthFailed?: string;
+  jinaAbortController: AbortController;
+  syndicationRateLimited: boolean;
+}
+
+function createBatchCircuit(): TwitterBatchCircuit {
+  return {
+    xDirectConsecutiveShellHits: 0,
+    xDirectShellTripped: false,
+    jinaFreeConsecutiveShellHits: 0,
+    jinaFreeShellTripped: false,
+    jinaAbortController: new AbortController(),
+    syndicationRateLimited: false,
+  };
+}
+
+function abortBatchJinaQueue(circuit?: TwitterBatchCircuit): void {
+  if (!circuit) return;
+  if (!circuit.jinaAbortController.signal.aborted) {
+    circuit.jinaAbortController.abort();
+  }
+  const now = Date.now();
+  if (g.__twitterLastJinaRequestMs && g.__twitterLastJinaRequestMs > now) {
+    g.__twitterLastJinaRequestMs = now;
+  }
+}
+
+/**
+ * Detects X.com's logged-out JS shell (`entry-client-logged-out` / `JavaScript is not available`)
+ * or rendered unauthenticated login wall (`Title: X` + `Log in or sign up for X` / `onboarding/web?mode=login`)
+ * that contains neither Relay SSR JSON nor rendered `<article>` / `/status/<id>` posts.
+ */
+export function isXLoggedOutJsShell(html: string): boolean {
+  if (!html || html.length > 80_000) return false;
+  if (html.includes('kind:"Result.Ok"') || html.includes('data-rendered="true"')) return false;
+  if (/<article[\s>]/i.test(html) || /\/status\/\d{15,20}\b/.test(html)) return false;
+  const hasLoggedOutEntry = /entry-client-logged-out/i.test(html);
+  const hasJsUnavailable = /JavaScript is not available/i.test(html);
+  const hasMinimalXTitle = /<title>\s*X\s*<\/title>/i.test(html) || /^Title:\s*X\s*$/m.test(html);
+  const hasRenderedLoginWall =
+    /(?:x|twitter)\.com\/i\/(?:jf\/onboarding\/web\?mode=(?:login|signup)|flow\/login)/i.test(html) ||
+    /Log in or sign up for X|Sign in to X|Don[’']t miss what[’']s happening/i.test(html);
+  return (
+    hasLoggedOutEntry ||
+    (hasJsUnavailable && hasMinimalXTitle) ||
+    (hasJsUnavailable && /x\.com|twitter\.com|twimg\.com/i.test(html)) ||
+    (hasMinimalXTitle && hasRenderedLoginWall)
+  );
+}
 
 const g = globalThis as unknown as {
   __twitterLastJinaRequestMs?: number;
@@ -213,6 +270,110 @@ export function parseJinaProfileHtml(
       ),
     ];
     for (const m of allOwnMatches) {
+      const user = m[1];
+      const id = m[2];
+      if (user.toLowerCase() !== expectedKey || seenIds.has(id)) continue;
+      seenIds.add(id);
+      results.push({
+        authorHandle: user,
+        tweetId: id,
+        isPinned: false,
+        isRepost: false,
+        fallbackText: '',
+        createdTimestamp: snowflakeToTimestampMs(id) || Date.now(),
+      });
+      if (results.length >= 30) break;
+    }
+  }
+
+  return results;
+}
+
+const JINA_MD_TIMESTAMP_LABEL_RE =
+  /^(?:\d+\s*[smhd]|just now|now|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\s+\d{1,2}(?:,\s*\d{4})?|\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d+\s*(?:秒|分钟|小时|天)前?|\d{1,2}月\d{1,2}日)$/i;
+
+function cleanJinaMarkdownSnippet(raw: string): string {
+  return decodeEntities(
+    raw
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/\s+/g, ' ')
+  )
+    .trim()
+    .slice(0, 800);
+}
+
+/**
+ * Extracts chronological timeline post stubs from Jina Reader Markdown of `https://x.com/<handle>`
+ * (works with both `X-Target-Selector: article` and plain Markdown fallback, ignoring empty-label
+ * quoted-tweet links `[](...)` and media sub-links `/photo/1`, `/video/1`).
+ */
+export function parseJinaProfileMarkdown(
+  markdown: string,
+  expectedHandle: string
+): DiscoveredTimelinePost[] {
+  const results: DiscoveredTimelinePost[] = [];
+  const seenIds = new Set<string>();
+  const expectedKey = normalizeTwitterKey(expectedHandle);
+
+  const linkRe =
+    /\[([^\]\n]{0,40})\]\(https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]{1,20})\/status\/(\d{15,20})(?:[?#][^)\s]*)?\)/gi;
+
+  const primaryMatches: Array<{
+    index: number;
+    endIndex: number;
+    label: string;
+    user: string;
+    id: string;
+  }> = [];
+
+  for (const m of markdown.matchAll(linkRe)) {
+    const label = (m[1] || '').trim();
+    if (!label || !JINA_MD_TIMESTAMP_LABEL_RE.test(label)) continue;
+    const idx = m.index ?? 0;
+    primaryMatches.push({
+      index: idx,
+      endIndex: idx + m[0].length,
+      label,
+      user: m[2],
+      id: m[3],
+    });
+  }
+
+  for (let idx = 0; idx < primaryMatches.length; idx += 1) {
+    const cur = primaryMatches[idx];
+    if (seenIds.has(cur.id)) continue;
+    seenIds.add(cur.id);
+
+    const prevEnd = idx > 0 ? primaryMatches[idx - 1].endIndex : 0;
+    const beforeStart = Math.max(prevEnd, cur.index - 280);
+    const before = markdown.slice(beforeStart, cur.index);
+
+    const nextStart =
+      idx + 1 < primaryMatches.length
+        ? Math.max(cur.endIndex, primaryMatches[idx + 1].index - 220)
+        : Math.min(markdown.length, cur.endIndex + 1000);
+    const bodyChunk = markdown.slice(cur.endIndex, nextStart);
+
+    const isPinned = idx === 0 && /(?:^|\n)\s*(?:\*\s+)?Pinned\b/i.test(before);
+    const isRepost =
+      cur.user.toLowerCase() !== expectedKey || /\breposted\b/i.test(before);
+
+    results.push({
+      authorHandle: cur.user,
+      tweetId: cur.id,
+      isPinned,
+      isRepost,
+      fallbackText: cleanJinaMarkdownSnippet(bodyChunk),
+      createdTimestamp: snowflakeToTimestampMs(cur.id) || Date.now(),
+    });
+  }
+
+  // Fallback sweep if X changes timestamp wording so own-account status URLs are still captured
+  if (results.length === 0) {
+    const ownRe =
+      /https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/([A-Za-z0-9_]{1,20})\/status\/(\d{15,20})(?:[/?#)\s]|$)/gi;
+    for (const m of markdown.matchAll(ownRe)) {
       const user = m[1];
       const id = m[2];
       if (user.toLowerCase() !== expectedKey || seenIds.has(id)) continue;
@@ -1232,6 +1393,7 @@ async function fetchViaXDirectSsr(
   profile: ExtractedProfilePatch | null;
   unavailableReason?: string;
   rateLimited?: boolean;
+  loggedOutShell?: boolean;
   error?: string;
 }> {
   const url = `https://x.com/${encodeURIComponent(handle)}`;
@@ -1270,6 +1432,15 @@ async function fetchViaXDirectSsr(
       }
 
       const html = res.body.toString('utf8');
+      if (isXLoggedOutJsShell(html)) {
+        return {
+          tweets: [],
+          profile: null,
+          loggedOutShell: true,
+          error: 'X 直连返回未登录 JS 空壳',
+        };
+      }
+
       const parsed = parseXDirectSsrHtml(html, accountKey);
       const hasKnownPosts =
         parsed.profile?.tweetsCount === undefined || parsed.profile.tweetsCount > 0;
@@ -1308,7 +1479,8 @@ async function fetchViaXDirectSsr(
  * Outbound Network Fetchers (Hardened via net-fetch + macOS/ENV Proxy Support)
  * ============================================================================ */
 
-export async function waitForJinaSlot(): Promise<void> {
+export async function waitForJinaSlot(signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) return;
   const hasKey = Boolean((process.env.JINA_API_KEY || '').trim());
   const minGap = hasKey ? JINA_AUTH_INTERVAL_MS : JINA_FREE_INTERVAL_MS;
   const now = Date.now();
@@ -1317,7 +1489,12 @@ export async function waitForJinaSlot(): Promise<void> {
   g.__twitterLastJinaRequestMs = scheduledAt;
   const waitMs = Math.max(0, scheduledAt - now);
   if (waitMs > 0) {
-    await delay(waitMs);
+    try {
+      await delay(waitMs, undefined, signal ? { signal } : undefined);
+    } catch (err) {
+      if ((err as Error)?.name === 'AbortError') return;
+      throw err;
+    }
   }
 }
 
@@ -1355,14 +1532,14 @@ export async function fetchFxTwitterProfile(handle: string): Promise<{
       { timeoutMs: 12_000 }
     );
     if (res.status === 404) {
-      return { profile: null, notFound: true, error: `账号 @${handle} 不存在或已被封禁` };
+      return { profile: null, notFound: true, error: `第三方资料源未找到 @${handle}` };
     }
     if (!res.ok || !res.data || typeof res.data !== 'object') {
       return { profile: null, notFound: false, error: `Profile HTTP ${res.status}` };
     }
     const obj = res.data as Record<string, unknown>;
     if (obj.code === 404) {
-      return { profile: null, notFound: true, error: `账号 @${handle} 不存在` };
+      return { profile: null, notFound: true, error: `第三方资料源未找到 @${handle}` };
     }
     return {
       profile: normalizeFxTwitterProfile(obj.user),
@@ -1522,18 +1699,33 @@ async function fetchViaOfficialXApiV2(
 
 async function discoverLiveTimelineViaJina(
   handle: string,
-  forceFresh: boolean
-): Promise<{ posts: DiscoveredTimelinePost[]; error?: string }> {
+  forceFresh: boolean,
+  shouldSkip?: () => { loggedOutShell?: boolean; authFailed?: boolean; error: string } | null,
+  signal?: AbortSignal
+): Promise<{
+  posts: DiscoveredTimelinePost[];
+  loggedOutShell?: boolean;
+  authFailed?: boolean;
+  error?: string;
+}> {
   const jinaKey = (process.env.JINA_API_KEY || '').trim();
   const targetUrl = `https://r.jina.ai/https://x.com/${encodeURIComponent(handle)}`;
+  let usePlainMarkdownFallback = false;
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    await waitForJinaSlot();
+    const preSkip = shouldSkip?.();
+    if (preSkip) return { posts: [], ...preSkip };
+    await waitForJinaSlot(signal);
+    const postSkip = shouldSkip?.();
+    if (postSkip) return { posts: [], ...postSkip };
     const headers: Record<string, string> = {
       'User-Agent': BROWSER_UA,
-      Accept: 'text/html, text/plain, */*',
-      'X-Return-Format': 'html',
+      Accept: 'text/plain, text/markdown, text/html, */*',
+      'X-Timeout': '25',
     };
+    if (!usePlainMarkdownFallback) {
+      headers['X-Target-Selector'] = 'article';
+    }
     if (jinaKey) {
       headers.Authorization = `Bearer ${jinaKey}`;
     }
@@ -1545,11 +1737,26 @@ async function discoverLiveTimelineViaJina(
 
     try {
       const res = await fetchUrlBuffer(targetUrl, {
-        timeoutMs: 24_000,
+        timeoutMs: 28_000,
         maxBytes: 6 * 1024 * 1024,
         trustProxyDns: true,
         headers,
       });
+
+      if (res.status === 401 || res.status === 402 || res.status === 403) {
+        return {
+          posts: [],
+          authFailed: true,
+          error: `Jina 鉴权或额度受限 (HTTP ${res.status})`,
+        };
+      }
+
+      // Some X profiles render list items without `<article>` wrappers, causing Jina
+      // `X-Target-Selector: article` to reply HTTP 422. Fall back once to plain Markdown.
+      if (res.status === 422 && !usePlainMarkdownFallback && attempt === 0) {
+        usePlainMarkdownFallback = true;
+        continue;
+      }
 
       if ((res.status === 429 || res.status >= 500) && attempt === 0) {
         if (!isMockedGlobalFetch()) await delay(3500);
@@ -1560,9 +1767,25 @@ async function discoverLiveTimelineViaJina(
         return { posts: [], error: `实时时间线源 HTTP ${res.status}` };
       }
 
-      const html = res.body.toString('utf8');
-      const posts = parseJinaProfileHtml(html, handle);
+      const bodyText = res.body.toString('utf8');
+      const looksHtml =
+        /<article[\s>]/i.test(bodyText) ||
+        /href="(?:https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com)?\/[A-Za-z0-9_]{1,20}\/status\/\d{15,20}/i.test(
+          bodyText
+        );
+      const posts = looksHtml
+        ? parseJinaProfileHtml(bodyText, handle)
+        : parseJinaProfileMarkdown(bodyText, handle);
       if (posts.length === 0) {
+        if (isXLoggedOutJsShell(bodyText)) {
+          return {
+            posts: [],
+            loggedOutShell: true,
+            error: jinaKey
+              ? 'Jina 浏览器渲染仍返回未登录空壳'
+              : '免费 Jina 返回未渲染空壳（需 JINA_API_KEY）',
+          };
+        }
         return { posts: [], error: '实时时间线未检出公开推文链接' };
       }
       return { posts };
@@ -1571,7 +1794,7 @@ async function discoverLiveTimelineViaJina(
         await delay(2000);
         continue;
       }
-      return { posts: [], error: describeNetworkError(err, 24_000) };
+      return { posts: [], error: describeNetworkError(err, 28_000) };
     }
   }
 
@@ -1792,6 +2015,7 @@ async function fetchAccountSyncData(
     dateScope?: TwitterSyncDateScope;
     todayDay?: string;
     existingCountForAccount?: number;
+    circuit?: TwitterBatchCircuit;
   }
 ): Promise<AccountFetchOutcome> {
   const key = targetAccount.key;
@@ -1833,6 +2057,10 @@ async function fetchAccountSyncData(
   let sawLiveChronological = false;
   let accountUnavailable = false;
   let droppedHydrationCount = 0;
+  let sawLoggedOutShell = false;
+  let sawSyndicationRateLimit = false;
+  const circuit = options?.circuit;
+  const jinaKey = (process.env.JINA_API_KEY || '').trim();
 
   // Tier 0: Official X API v2 if bearer token is configured
   const xBearerToken = (process.env.X_BEARER_TOKEN || process.env.TWITTER_BEARER_TOKEN || '').trim();
@@ -1850,40 +2078,59 @@ async function fetchAccountSyncData(
 
   // Tier 1 (FAST PATH): Direct X.com SSR Relay JSON (1 HTTP GET = full profile + chronological tweets + media + quotes + X articles!)
   if (!sawLiveChronological) {
-    const direct = await fetchViaXDirectSsr(handle, key);
-    if (direct.profile) {
-      profilePatch = { ...(profilePatch || {}), ...direct.profile };
-    }
-    if (direct.unavailableReason) {
-      accountUnavailable = true;
-      errors.push(direct.unavailableReason);
-    }
-    if (direct.tweets.length > 0) {
-      pushInScope(direct.tweets);
-      strategiesUsed.push('x-ssr-direct');
-      sawLiveChronological = true;
+    if (circuit?.xDirectShellTripped) {
+      sawLoggedOutShell = true;
+      errors.push('X 直连返回未登录 JS 空壳');
+    } else {
+      const direct = await fetchViaXDirectSsr(handle, key);
+      if (direct.profile) {
+        profilePatch = { ...(profilePatch || {}), ...direct.profile };
+      }
+      if (direct.unavailableReason) {
+        accountUnavailable = true;
+        errors.push(direct.unavailableReason);
+      }
+      if (direct.tweets.length > 0) {
+        if (circuit) {
+          circuit.xDirectConsecutiveShellHits = 0;
+        }
+        pushInScope(direct.tweets);
+        strategiesUsed.push('x-ssr-direct');
+        sawLiveChronological = true;
 
-      // For ultra-prolific accounts whose single SSR page did not even reach before earliestDay
-      // (e.g. >= 15 tweets posted across yesterday+today), opportunistically supplement via Syndication
-      // when not on cooldown so earlier yesterday tweets are not clipped off the bottom of page 1.
-      const nonPinnedDirect = direct.tweets.filter((t) => !t.isPinned);
-      const oldestNonPinnedDay = nonPinnedDirect.reduce<string>((oldest, t) => {
-        const d = tweetBeijingDay(t);
-        if (!d) return oldest;
-        return !oldest || d < oldest ? d : oldest;
-      }, '');
-      if (
-        nonPinnedDirect.length >= 15 &&
-        Boolean(oldestNonPinnedDay) &&
-        oldestNonPinnedDay >= earliestDay
-      ) {
-        const synSup = await fetchSyndicationBackfill(handle, key);
-        if (synSup.tweets.length > 0 && pushInScope(synSup.tweets) > 0) {
-          strategiesUsed.push('twitter-syndication');
+        // For ultra-prolific accounts whose single SSR page did not even reach before earliestDay
+        // (e.g. >= 15 tweets posted across yesterday+today), opportunistically supplement via Syndication
+        // when not on cooldown so earlier yesterday tweets are not clipped off the bottom of page 1.
+        const nonPinnedDirect = direct.tweets.filter((t) => !t.isPinned);
+        const oldestNonPinnedDay = nonPinnedDirect.reduce<string>((oldest, t) => {
+          const d = tweetBeijingDay(t);
+          if (!d) return oldest;
+          return !oldest || d < oldest ? d : oldest;
+        }, '');
+        if (
+          nonPinnedDirect.length >= 15 &&
+          Boolean(oldestNonPinnedDay) &&
+          oldestNonPinnedDay >= earliestDay
+        ) {
+          const synSup = await fetchSyndicationBackfill(handle, key);
+          if (synSup.tweets.length > 0 && pushInScope(synSup.tweets) > 0) {
+            strategiesUsed.push('twitter-syndication');
+          }
+        }
+      } else {
+        if (direct.loggedOutShell) {
+          sawLoggedOutShell = true;
+          if (circuit) {
+            circuit.xDirectConsecutiveShellHits += 1;
+            if (circuit.xDirectConsecutiveShellHits >= X_DIRECT_SHELL_TRIP_THRESHOLD) {
+              circuit.xDirectShellTripped = true;
+            }
+          }
+        }
+        if (direct.error) {
+          errors.push(direct.error);
         }
       }
-    } else if (direct.error) {
-      errors.push(direct.error);
     }
   }
 
@@ -1892,85 +2139,151 @@ async function fetchAccountSyncData(
   if (!sawLiveChronological && !accountUnavailable && !hasResolvedEmptyProfile) {
     const shouldTryJina = !batchMode || !profilePatch || errors.length > 0;
     if (shouldTryJina) {
-      const discovered = await discoverLiveTimelineViaJina(handle, forceFresh);
-      if (discovered.posts.length > 0) {
-        // Filter discovered posts by Snowflake date BEFORE hydrating via FxTwitter!
-        const inScopePosts = discovered.posts.filter((p) =>
-          matchesScope({ createdTimestamp: p.createdTimestamp, createdAt: '' })
+      if (circuit?.jinaAuthFailed) {
+        errors.push(circuit.jinaAuthFailed);
+      } else if (!jinaKey && circuit?.jinaFreeShellTripped) {
+        sawLoggedOutShell = true;
+        errors.push('免费 Jina 返回未渲染空壳（需 JINA_API_KEY）');
+      } else {
+        const discovered = await discoverLiveTimelineViaJina(
+          handle,
+          forceFresh,
+          () => {
+            if (circuit?.jinaAuthFailed) {
+              return { authFailed: true, error: circuit.jinaAuthFailed };
+            }
+            if (!jinaKey && circuit?.jinaFreeShellTripped) {
+              return { loggedOutShell: true, error: '免费 Jina 返回未渲染空壳（需 JINA_API_KEY）' };
+            }
+            return null;
+          },
+          circuit?.jinaAbortController.signal
         );
-        const nowMs = Date.now();
-        const REHYDRATE_TTL_MS = 12 * 60 * 60 * 1000;
-        const toHydrate: DiscoveredTimelinePost[] = [];
+        if (discovered.posts.length > 0) {
+          if (circuit) {
+            circuit.jinaFreeConsecutiveShellHits = 0;
+          }
+          // Filter discovered posts by Snowflake date BEFORE hydrating via FxTwitter!
+          const inScopePosts = discovered.posts.filter((p) =>
+            matchesScope({ createdTimestamp: p.createdTimestamp, createdAt: '' })
+          );
+          const nowMs = Date.now();
+          const REHYDRATE_TTL_MS = 12 * 60 * 60 * 1000;
+          const toHydrate: DiscoveredTimelinePost[] = [];
 
-        for (let idx = 0; idx < inScopePosts.length; idx += 1) {
-          const post = inScopePosts[idx];
-          const existing = existingTweetsByKey[tweetStorageKey(key, post.tweetId)];
-          const recentlyHydrated =
-            existing &&
-            (existing.sourceEngine === 'jina-fxtwitter' || existing.sourceEngine === 'x-ssr-direct') &&
-            nowMs - (Date.parse(existing.fetchedAt) || 0) < REHYDRATE_TTL_MS;
+          for (let idx = 0; idx < inScopePosts.length; idx += 1) {
+            const post = inScopePosts[idx];
+            const existing = existingTweetsByKey[tweetStorageKey(key, post.tweetId)];
+            const recentlyHydrated =
+              existing &&
+              (existing.sourceEngine === 'jina-fxtwitter' || existing.sourceEngine === 'x-ssr-direct') &&
+              nowMs - (Date.parse(existing.fetchedAt) || 0) < REHYDRATE_TTL_MS;
 
-          if (recentlyHydrated && idx > 1 && existing.authorAvatar) {
-            pushInScope([
-              {
-                ...existing,
-                isPinned: post.isPinned,
-                fetchedAt: new Date(nowMs).toISOString(),
-              },
-            ]);
-          } else {
-            toHydrate.push(post);
+            if (recentlyHydrated && idx > 1 && existing.authorAvatar) {
+              pushInScope([
+                {
+                  ...existing,
+                  isPinned: post.isPinned,
+                  fetchedAt: new Date(nowMs).toISOString(),
+                },
+              ]);
+            } else {
+              toHydrate.push(post);
+            }
+          }
+
+          const hydrated = await runWithConcurrency(
+            toHydrate,
+            HYDRATE_CONCURRENCY,
+            (post) => hydrateDiscoveredPost(post, key, handle)
+          );
+          for (const h of hydrated) {
+            if (h.tweet) {
+              pushInScope([h.tweet]);
+            } else {
+              droppedHydrationCount += 1;
+            }
+            if (
+              !profilePatch &&
+              h.authorProfile &&
+              h.authorProfile.handle?.toLowerCase() === key
+            ) {
+              profilePatch = h.authorProfile;
+            }
+          }
+          strategiesUsed.push('live-chronological');
+          sawLiveChronological = true;
+        } else {
+          if (discovered.authFailed && circuit && discovered.error) {
+            circuit.jinaAuthFailed = discovered.error;
+            abortBatchJinaQueue(circuit);
+          }
+          if (discovered.loggedOutShell) {
+            sawLoggedOutShell = true;
+            if (!jinaKey && circuit) {
+              circuit.jinaFreeConsecutiveShellHits += 1;
+              if (circuit.jinaFreeConsecutiveShellHits >= JINA_FREE_SHELL_TRIP_THRESHOLD) {
+                circuit.jinaFreeShellTripped = true;
+                abortBatchJinaQueue(circuit);
+              }
+            }
+          }
+          if (discovered.error) {
+            errors.push(discovered.error);
           }
         }
-
-        const hydrated = await runWithConcurrency(
-          toHydrate,
-          HYDRATE_CONCURRENCY,
-          (post) => hydrateDiscoveredPost(post, key, handle)
-        );
-        for (const h of hydrated) {
-          if (h.tweet) {
-            pushInScope([h.tweet]);
-          } else {
-            droppedHydrationCount += 1;
-          }
-          if (
-            !profilePatch &&
-            h.authorProfile &&
-            h.authorProfile.handle?.toLowerCase() === key
-          ) {
-            profilePatch = h.authorProfile;
-          }
-        }
-        strategiesUsed.push('live-chronological');
-        sawLiveChronological = true;
-      } else if (discovered.error) {
-        errors.push(discovered.error);
       }
     }
   }
 
   // Tier 3 (SECONDARY FALLBACK): Official Twitter Syndication ONLY when live chronological failed
   if (!sawLiveChronological && !accountUnavailable && !hasResolvedEmptyProfile) {
-    const syn = await fetchSyndicationBackfill(handle, key);
-    if (syn.tweets.length > 0) {
-      pushInScope(syn.tweets);
-      strategiesUsed.push('twitter-syndication');
-      sawLiveChronological = true;
-    } else if (syn.error && !syn.rateLimited) {
-      errors.push(syn.error);
-    }
-    if (!profilePatch && syn.profile) {
-      profilePatch = syn.profile;
+    if (circuit?.syndicationRateLimited) {
+      sawSyndicationRateLimit = true;
+    } else {
+      const syn = await fetchSyndicationBackfill(handle, key);
+      if (syn.tweets.length > 0) {
+        pushInScope(syn.tweets);
+        strategiesUsed.push('twitter-syndication');
+        sawLiveChronological = true;
+      } else if (syn.rateLimited) {
+        sawSyndicationRateLimit = true;
+        if (circuit) circuit.syndicationRateLimited = true;
+      } else if (syn.error) {
+        errors.push(syn.error);
+      }
+      if (!profilePatch && syn.profile) {
+        profilePatch = syn.profile;
+      }
     }
   }
 
-  // Profile enrichment via FxTwitter ONLY if Direct X SSR did not already populate avatar/followers
-  if (!accountUnavailable && (!profilePatch || !profilePatch.avatarUrl || profilePatch.followers === undefined)) {
+  // Profile enrichment via FxTwitter ONLY when needed; skip redundant lookups for already-populated accounts
+  // when live timelines failed, and never treat a third-party 404 as proof that an established account is banned.
+  const hasStoredProfile = Boolean(
+    targetAccount.avatarUrl && targetAccount.followers !== undefined
+  );
+  const hasStoredHistory =
+    existingCountForAccount > 0 ||
+    Boolean(targetAccount.lastSyncedAt) ||
+    Boolean(targetAccount.avatarUrl) ||
+    targetAccount.followers !== undefined;
+  const needsProfileEnrichment =
+    !accountUnavailable &&
+    !hasStoredProfile &&
+    (!profilePatch || !profilePatch.avatarUrl || profilePatch.followers === undefined);
+
+  if (needsProfileEnrichment) {
     const profRes = await fetchFxTwitterProfile(handle);
     if (profRes.profile) {
       profilePatch = { ...(profilePatch || {}), ...profRes.profile };
-    } else if (profRes.notFound) {
+    } else if (
+      profRes.notFound &&
+      !sawLiveChronological &&
+      !hasResolvedEmptyProfile &&
+      !hasStoredHistory &&
+      !sawLoggedOutShell
+    ) {
       accountUnavailable = true;
       if (profRes.error) errors.push(profRes.error);
     }
@@ -1991,9 +2304,26 @@ async function fetchAccountSyncData(
     : (baseOk || existingCountForAccount > 0 || (profilePatch && !accountUnavailable))
       ? 'partial'
       : 'error';
-  const errorText = ok
-    ? undefined
-    : errors.filter(Boolean).join('；') || '暂未能连接到该账号时间线';
+  let errorText: string | undefined;
+  if (!ok) {
+    if (!accountUnavailable && sawLoggedOutShell && !sawLiveChronological) {
+      if (!xBearerToken && !jinaKey) {
+        errorText = `X 已关闭未登录时间线（直连与免费 Jina 均返回 JS 空壳${
+          sawSyndicationRateLimit ? '，Syndication 限流 429' : ''
+        }）；请在 .env.local 配置 X_BEARER_TOKEN 或 JINA_API_KEY`;
+      } else if (circuit?.jinaAuthFailed) {
+        errorText = `X 直连返回未登录空壳，且 ${circuit.jinaAuthFailed}；请检查 JINA_API_KEY 或配置 X_BEARER_TOKEN`;
+      } else if (!xBearerToken) {
+        errorText = `X 直连返回未登录空壳，Jina 浏览器通道未检出公开推文${
+          sawSyndicationRateLimit ? '（Syndication 限流 429）' : ''
+        }；建议配置官方 X_BEARER_TOKEN`;
+      }
+    }
+    if (!errorText) {
+      const uniqueErrors = Array.from(new Set(errors.filter(Boolean)));
+      errorText = uniqueErrors.join('；') || '暂未能连接到该账号时间线';
+    }
+  }
 
   return {
     key,
@@ -2303,6 +2633,7 @@ export async function syncAllTwitterAccounts(options?: {
 
     let cursor = 0;
     const workerCount = Math.min(BATCH_SYNC_CONCURRENCY, Math.max(1, targetAccounts.length));
+    const batchCircuit = createBatchCircuit();
 
     async function worker(): Promise<void> {
       while (cursor < targetAccounts.length) {
@@ -2319,6 +2650,7 @@ export async function syncAllTwitterAccounts(options?: {
           dateScope,
           todayDay,
           existingCountForAccount: existingCountByHandle.get(acc.key) || 0,
+          circuit: batchCircuit,
         });
 
         pendingBuffer.push(outcome);
@@ -2371,6 +2703,14 @@ export async function syncAllTwitterAccounts(options?: {
           ? `新增 +${newTweets}`
           : `新增 +${newTweets}（今日 +${todayNewTweets} / 补全昨日 +${yesterdayNewTweets}）`;
       const completedLabel = failedCount === 0 ? '同步完成' : syncedCount > 0 ? '部分完成' : '同步失败';
+      const circuitHint =
+        !cancelled && batchCircuit.jinaAuthFailed && failedCount > 0
+          ? ` · ${batchCircuit.jinaAuthFailed}`
+          : !cancelled &&
+              failedCount > syncedCount &&
+              (batchCircuit.xDirectShellTripped || batchCircuit.jinaFreeShellTripped)
+            ? ' · X 未登录空壳熔断（需配置 X_BEARER_TOKEN 或 JINA_API_KEY）'
+            : '';
       appendTwitterSyncLog(store, {
         at: finishedIso,
         scope,
@@ -2380,7 +2720,7 @@ export async function syncAllTwitterAccounts(options?: {
         totalTweets: totalUnique,
         note: cancelled
           ? `已手动停止（${scopeTag} · 完成 ${syncedCount + failedCount}/${targetAccounts.length}）`
-          : `${scopeTag}${completedLabel}（连通 ${syncedCount}/${targetAccounts.length}，${deltaSummary}）`,
+          : `${scopeTag}${completedLabel}（连通 ${syncedCount}/${targetAccounts.length}，${deltaSummary}${circuitHint}）`,
       });
       return store.accounts.some((account) => isTwitterInitialSyncDue(account));
     });

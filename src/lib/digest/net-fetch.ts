@@ -747,7 +747,7 @@ function normalizeProxyString(raw: string | undefined): string {
 }
 
 function hostMatchesRule(hostname: string, rawRule: string): boolean {
-  const cleanHost = hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  const cleanHost = hostname.replace(/^\[|\]$/g, '').replace(/\.+$/, '').toLowerCase();
   const trimmedRule = rawRule.trim().toLowerCase();
   if (!trimmedRule) return false;
   if (trimmedRule === '*') return true;
@@ -773,7 +773,7 @@ function hostMatchesRule(hostname: string, rawRule: string): boolean {
     return false;
   }
   const rule = trimmedRule.replace(/:\d+$/, '');
-  const clean = rule.replace(/^\*\.?/, '').replace(/^\./, '');
+  const clean = rule.replace(/^\*\.?/, '').replace(/^\./, '').replace(/\.+$/, '');
   if (!clean) return false;
   return cleanHost === clean || cleanHost.endsWith(`.${clean}`);
 }
@@ -946,8 +946,8 @@ function readNodeResponse(
     res.on('data', (chunk: Buffer) => {
       total += chunk.byteLength;
       if (total > maxBytes) {
-        res.destroy();
         fail(new ResponseTooLargeError(maxBytes));
+        res.destroy();
         return;
       }
       chunks.push(chunk);
